@@ -750,6 +750,12 @@ public partial class MainWindow : MicaWindow
         }
 
         var timeline = session.ControlSession.GetTimelineProperties();
+        if (timeline == null)
+        {
+            taskbarWindow?.UpdatePlaybackProgress(TimeSpan.Zero, TimeSpan.Zero, DateTimeOffset.Now, false);
+            return;
+        }
+
         TimeSpan duration = timeline.MaxSeekTime > timeline.StartTime
             ? timeline.MaxSeekTime - timeline.StartTime
             : timeline.EndTime - timeline.StartTime;
