@@ -269,16 +269,20 @@ public partial class TaskbarWidgetControl : UserControl
 
     private void UpdateSeekbarPresentation()
     {
-        int mode = Math.Clamp(SettingsManager.Current.TaskbarWidgetSeekbarMode, 0, 3);
+        int mode = SettingsManager.Current.TaskbarWidgetSeekbarMode;
+        if (mode is < 0 or > 2)
+            mode = 0;
+
         bool hasProgress = _timelineDuration > TimeSpan.Zero;
         bool presentationChanged = mode != _lastSeekbarMode;
         _lastSeekbarMode = mode;
-        MainStackPanel.Margin = new Thickness(4, mode == 0 ? -2 : 0, -100, 0);
+        bool showBottomLine = mode == 1 && !_isVertical;
+        MainStackPanel.Margin = new Thickness(4, showBottomLine ? -2 : 0, -100, 0);
 
         SongArtistContainer.Visibility = !_isSmallTaskbar && !_isVertical && !string.IsNullOrEmpty(_actualArtist)
             ? Visibility.Visible
             : Visibility.Collapsed;
-        BottomProgressContainer.Visibility = (mode == 0 || mode == 1) && hasProgress ? Visibility.Visible : Visibility.Collapsed;
+        BottomProgressContainer.Visibility = showBottomLine && hasProgress ? Visibility.Visible : Visibility.Collapsed;
         CoverProgressRing.Visibility = mode == 2 && hasProgress ? Visibility.Visible : Visibility.Collapsed;
 
         if (presentationChanged)
