@@ -498,7 +498,7 @@ public partial class UserSettings : ObservableObject
     public partial int TaskbarWidgetControlsPosition { get; set; }
 
     /// <summary>
-    /// Taskbar widget seekbar presentation. 0/1: Bottom border (1 retained for existing settings), 2: Cover ring, 3: Off.
+    /// Taskbar widget seekbar presentation. 0: Off, 1: Bottom line, 2: Cover progress.
     /// </summary>
     [ObservableProperty]
     public partial int TaskbarWidgetSeekbarMode { get; set; }
