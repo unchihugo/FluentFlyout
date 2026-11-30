@@ -287,8 +287,8 @@
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ComboBox SelectedValue="{Binding TaskbarWidgetSeekbarMode, Mode=TwoWay}" SelectedValuePath="Tag" IsEnabled="{Binding IsPremiumUnlocked}" Style="{StaticResource DefaultComboBoxStyle}">
-                    <ComboBoxItem Content="None" Tag="3" />
-                    <ComboBoxItem Content="Bottom Line" Tag="0" />
+                    <ComboBoxItem Content="None" Tag="0" />
+                    <ComboBoxItem Content="Bottom Line" Tag="1" />
                     <ComboBoxItem Content="Cover Progress" Tag="2" />
                 </ComboBox>
             </ui:CardControl>
