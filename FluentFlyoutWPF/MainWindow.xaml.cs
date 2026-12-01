@@ -987,28 +987,34 @@ public partial class MainWindow : MicaWindow
             {
                 if (vkCode == 0x14 && SettingsManager.Current.LockKeysCapsEnabled) // Caps Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_CapsLock").ToString(), Keyboard.IsKeyToggled(Key.CapsLock));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_CapsLock").ToString(), Keyboard.IsKeyToggled(Key.CapsLock));
                 }
                 else if (vkCode == 0x90 && SettingsManager.Current.LockKeysNumEnabled) // Num Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_NumLock").ToString(), Keyboard.IsKeyToggled(Key.NumLock));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_NumLock").ToString(), Keyboard.IsKeyToggled(Key.NumLock));
                 }
                 else if (vkCode == 0x91 && SettingsManager.Current.LockKeysScrollEnabled) // Scroll Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_ScrollLock").ToString(), Keyboard.IsKeyToggled(Key.Scroll));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_ScrollLock").ToString(), Keyboard.IsKeyToggled(Key.Scroll));
                 }
                 else if (vkCode == 0x2D && SettingsManager.Current.LockKeysInsertEnabled) // Insert
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout("Insert", Keyboard.IsKeyToggled(Key.Insert));
+                    ShowLockFlyoutAfterHook("Insert", Keyboard.IsKeyToggled(Key.Insert));
                 }
             }
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
     }
+
+    // Windows holds the key until the hook returns, and it can call the hook while WPF waits inside
+    // its pen and touch code. Creating a window then makes that code throw, so the Lock Keys window
+    // is created and shown after the hook returns. See App.OnDispatcherUnhandledException.
+    private void ShowLockFlyoutAfterHook(string? key, bool isOn) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            lockWindow ??= new LockWindow();
+            lockWindow.ShowLockFlyout(key, isOn);
+        });
 
     // show the media flyout with debounce
     private bool TryShowMediaFlyoutDebounced()
