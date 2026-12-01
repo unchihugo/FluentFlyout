@@ -35,22 +35,22 @@
                                 <Border.Background>
                                     <ImageBrush x:Name="SongImage" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
                                 </Border.Background>
+                                <Path x:Name="CoverProgressRing" Stroke="{DynamicResource MicaWPF.Brushes.SystemAccentColor}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Fill="Transparent" Visibility="Collapsed" IsHitTestVisible="False" />
                             </Border>
                             <ui:SymbolIcon Name="SongImagePlaceholder" Panel.ZIndex="3" Symbol="MusicNote220" FontSize="24" Filled="True" Foreground="{DynamicResource MicaWPF.Brushes.SystemAccentColorTertiary}" />
                             <Image x:Name="MediaPlayerIconImage"
                                    Width="12" Height="12"
                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                    Stretch="Uniform"
-                                   Panel.ZIndex="1"
+                                   Panel.ZIndex="4"
                                    Visibility="Collapsed"
                                    RenderOptions.BitmapScalingMode="Fant">
                                 <Image.Clip>
                                     <EllipseGeometry Center="6,6" RadiusX="6" RadiusY="6" />
                                 </Image.Clip>
                             </Image>
-                            <Path x:Name="CoverProgressRing" Panel.ZIndex="4" Stroke="{DynamicResource MicaWPF.Brushes.SystemAccentColor}"
-                                  StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                  Fill="Transparent" Visibility="Collapsed" IsHitTestVisible="False" />
                         </Grid>
 
                         <StackPanel Name="SongInfoStackPanel" Orientation="Vertical" VerticalAlignment="Center" Width="Auto" Margin="8,0,0,0"
