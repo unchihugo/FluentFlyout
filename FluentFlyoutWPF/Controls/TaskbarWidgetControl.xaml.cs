@@ -75,7 +75,7 @@ public partial class TaskbarWidgetControl : UserControl
     public TaskbarWidgetControl()
     {
         InitializeComponent();
-        _songCover = new FantCover(SongImageBorder, SongImage, _scale);
+        _songCover = new FantCover(SongImageContent, SongImage);
 
         // Apply Windows theme colors (independent of the app theme setting)
         ApplyWindowsTheme();
