@@ -282,7 +282,10 @@
             <ui:CardControl x:Name="TaskbarWidgetSeekbarModeTitleCard" Tag="Indexable" Grid.Row="15" Icon="{ui:SymbolIcon SlideArrowRight24}" Margin="0,0,0,12">
                 <ui:CardControl.Header>
                     <StackPanel Orientation="Vertical">
-                        <TextBlock Text="{DynamicResource TaskbarWidgetSeekbarModeTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource TaskbarWidgetSeekbarModeTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                            <ui:InfoBadge Value=" NEW " FontWeight="Medium" FontSize="10" Margin="6,-2,0,-2" Severity="Success" />
+                        </StackPanel>
                         <TextBlock Text="{DynamicResource TaskbarWidgetSeekbarModeDescription}" FontSize="12" Opacity="0.5" />
                     </StackPanel>
                 </ui:CardControl.Header>
