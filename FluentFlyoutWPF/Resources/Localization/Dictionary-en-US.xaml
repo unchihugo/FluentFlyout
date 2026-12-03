@@ -142,6 +142,10 @@ Note: As an open-source project, these features are also available for free via 
     <System:String x:Key="EnableNumDescription">Shows when the Num Lock key is pressed</System:String>
     <System:String x:Key="EnableScrollTitle">Enable Scroll Lock indicator</System:String>
     <System:String x:Key="EnableScrollDescription">Shows when the Scroll Lock key is pressed</System:String>
+    <System:String x:Key="EnableLanguageFlyoutTitle">Language Flyout</System:String>
+    <System:String x:Key="EnableLanguageFlyoutDescription">Shows when the keyboard input language is switched</System:String>
+    <System:String x:Key="LanguageFlyoutShowRegionTitle">Show Country / Region</System:String>
+    <System:String x:Key="LanguageFlyoutShowRegionDescription">Include the country or region in the language name, e.g. English (United States)</System:String>
     <System:String x:Key="LockKeysStayDurationTitle">Lock Keys Stay Duration</System:String>
     <System:String x:Key="LockKeysStayDurationDescription">(default: 2000 ms)</System:String>
     <System:String x:Key="LockKeysBoldUITitle">Bold Symbol and Font</System:String>

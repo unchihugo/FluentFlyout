@@ -78,6 +78,8 @@ public partial class MainWindow : MicaWindow
     private VolumeMixerWindow? volumeMixerWindow;
 
     private readonly DispatcherTimer _displayRefreshTimer;
+    private readonly DispatcherTimer _languageCheckTimer;
+    private IntPtr _lastLanguageLayout = IntPtr.Zero;
     private string _pendingDisplayRefreshReason = "Unknown";
     private bool _displayRefreshInProgress;
     private bool _isCleaningUp;
@@ -99,6 +101,12 @@ public partial class MainWindow : MicaWindow
             Interval = TimeSpan.FromMilliseconds(1000)
         };
         _displayRefreshTimer.Tick += DisplayRefreshTimer_Tick;
+
+        _languageCheckTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(100)
+        };
+        _languageCheckTimer.Tick += LanguageCheckTimer_Tick;
 
         if (!singleton.WaitOne(TimeSpan.Zero, true)) // if another instance is already running, close this one
         {
@@ -176,6 +184,8 @@ public partial class MainWindow : MicaWindow
 
         _hookProc = HookCallback;
         _hookId = SetHook(_hookProc);
+
+        _languageCheckTimer.Start();
 
         WindowStartupLocation = WindowStartupLocation.Manual;
         Left = -Width - 20; // workaround for window appearing on the screen before the animation starts
@@ -1054,6 +1064,28 @@ public partial class MainWindow : MicaWindow
             lockWindow.ShowLockFlyout(key, isOn);
         });
 
+    private void LanguageCheckTimer_Tick(object? sender, EventArgs e)
+    {
+        if (SettingsManager.Current.LanguageFlyoutEnabled && !FullscreenDetector.IsFullscreenApplicationRunning())
+            CheckForLanguageChange();
+    }
+
+    // WM_INPUTLANGCHANGE is only sent to the focused window, so poll the foreground window's layout instead
+    private void CheckForLanguageChange()
+    {
+        IntPtr fgWindow = GetForegroundWindow();
+        IntPtr hkl = GetKeyboardLayout(GetWindowThreadProcessId(fgWindow, IntPtr.Zero));
+
+        if (_lastLanguageLayout == IntPtr.Zero && hkl != IntPtr.Zero) _lastLanguageLayout = hkl;
+        if (hkl != IntPtr.Zero && _lastLanguageLayout != IntPtr.Zero && hkl != _lastLanguageLayout)
+        {
+            _lastLanguageLayout = hkl;
+            Logger.Debug("Language change detected from timer");
+            lockWindow ??= new LockWindow();
+            lockWindow.ShowLanguageFlyout(hkl);
+        }
+    }
+
     // show the media flyout with debounce
     private bool TryShowMediaFlyoutDebounced()
     {
@@ -1626,6 +1658,8 @@ public partial class MainWindow : MicaWindow
             _isCleaningUp = true;
             _displayRefreshTimer.Stop();
             _displayRefreshTimer.Tick -= DisplayRefreshTimer_Tick;
+            _languageCheckTimer.Stop();
+            _languageCheckTimer.Tick -= LanguageCheckTimer_Tick;
 
             // unsubscribe from events
             mediaManager.OnAnyMediaPropertyChanged -= MediaManager_OnAnyMediaPropertyChanged;
