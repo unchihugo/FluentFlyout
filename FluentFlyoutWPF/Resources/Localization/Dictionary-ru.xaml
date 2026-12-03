@@ -308,4 +308,6 @@
     <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Отображает значок медиаплеера в правом нижнем углу обложки альбома</system:String>
     <system:String x:Key="ChangelogAllUpdatesTitle">Все обновления</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Открыть список изменений</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Режим отображения полосы перемотки</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Выберите, где отображается прогресс воспроизведения в виджете на панели задач</system:String>
 </ResourceDictionary>
