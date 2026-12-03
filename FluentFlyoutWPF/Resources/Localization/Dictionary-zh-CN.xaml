@@ -308,4 +308,6 @@
     <system:String x:Key="ChangelogLoadFailedText">无法加载更新日志。请检查您的网络连接并重试。</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">在浏览器中打开更新日志</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">查看所有更新</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">进度条显示模式</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">选择播放进度条显示在任务栏小组件上的何处</system:String>
 </ResourceDictionary>
