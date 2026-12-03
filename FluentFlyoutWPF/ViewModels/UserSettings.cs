@@ -254,6 +254,18 @@ public partial class UserSettings : ObservableObject
     }
 
     /// <summary>
+    /// Enable language flyout (shows the keyboard layout after switching input language)
+    /// </summary>
+    [ObservableProperty]
+    public partial bool LanguageFlyoutEnabled { get; set; }
+
+    /// <summary>
+    /// Show country/region in parentheses in the language flyout
+    /// </summary>
+    [ObservableProperty]
+    public partial bool LanguageFlyoutShowRegion { get; set; }
+
+    /// <summary>
     /// App theme. 0 for default, 1 for light, 2 for dark.
     /// </summary>
     [ObservableProperty]
@@ -803,6 +815,8 @@ public partial class UserSettings : ObservableObject
         LockKeysNumEnabled = true;
         LockKeysScrollEnabled = true;
         LockKeysDuration = 2000;
+        LanguageFlyoutEnabled = true;
+        LanguageFlyoutShowRegion = false;
         AppTheme = 0;
         MediaFlyoutEnabled = true;
         MediaFlyoutAlwaysDisplay = false;

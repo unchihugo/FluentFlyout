@@ -120,18 +120,12 @@ public partial class LockWindow : MicaWindow
         });
     }
 
-    public async void ShowLockFlyout(string? key, bool isOn)
+    public void ShowLockFlyout(string? key, bool isOn)
     {
         if (string.IsNullOrEmpty(key)) return;
 
-        if (SettingsManager.Current.LockKeysAcrylicWindowEnabled)
-        {
-            WindowBlurHelper.EnableBlur(this);
-        }
-        else
-        {
-            WindowBlurHelper.DisableBlur(this);
-        }
+        LanguageContent.Visibility = Visibility.Collapsed;
+        LockKeysContent.Visibility = Visibility.Visible;
 
         // lengthen the window width to fit longer translated texts
         if (LocalizationManager.LanguageCode != "en")
@@ -144,6 +138,20 @@ public partial class LockWindow : MicaWindow
         }
 
         setStatus(key, isOn);
+        ShowFlyout();
+    }
+
+    // shared by the lock keys and language flyouts: opens the window and hides it after LockKeysDuration
+    private async void ShowFlyout()
+    {
+        if (SettingsManager.Current.LockKeysAcrylicWindowEnabled)
+        {
+            WindowBlurHelper.EnableBlur(this);
+        }
+        else
+        {
+            WindowBlurHelper.DisableBlur(this);
+        }
 
         if (_isHiding)
         {
