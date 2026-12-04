@@ -91,8 +91,8 @@
             </Border>
             <Grid.ContextMenu>
                 <ContextMenu Style="{StaticResource UiContextMenu}" Opened="TaskbarContextMenu_Opened">
-                    <ui:MenuItem x:Name="ContextMenuSessionSwitcher" Header="Switch sessions">
-                        <ui:MenuItem Header="{DynamicResource ContextMenuSessionSwitcher}" IsEnabled="False" />
+                    <ui:MenuItem x:Name="ContextMenuSessionSwitcher" Header="{DynamicResource ContextMenuSessionSwitcher}">
+                        <ui:MenuItem IsEnabled="False" />
                     </ui:MenuItem>
                     <ui:MenuItem x:Name="ContextMenuMediaPlayer" Header="{DynamicResource OpenMediaPlayerText}" Click="ContextMenuMediaPlayer_Click">
                         <ui:MenuItem.Icon>
