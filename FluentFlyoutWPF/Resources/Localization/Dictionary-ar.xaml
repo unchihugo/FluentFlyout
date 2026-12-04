@@ -306,6 +306,8 @@
     <system:String x:Key="ChangelogWindowTitle">ما الجديد</system:String>
     <system:String x:Key="ChangelogAllUpdatesTitle">كل التحديثات</system:String>
     <system:String x:Key="ChangelogLoadFailedText">لا يمكن تحميل السجل. تحقق من اتصالك وحاول مجددًا.</system:String>
-    <system:String x:Key="ChangelogOpenOnlineButton">فتح سجل التغييرات</system:String>
-    <system:String x:Key="ChangelogViewAllUpdatesButton">استعراض كل التحديثات</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">فتح سجلّ التغييرات على الإنترنت</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">عرض كل التحديثات</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">شكل شريط العرض</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">اختر مكان ظهور شريط التقدم على أداة شريط المهام</system:String>
 </ResourceDictionary>

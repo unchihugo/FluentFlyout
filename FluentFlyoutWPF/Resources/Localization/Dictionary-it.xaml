@@ -131,7 +131,7 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="TrayIcon_GitHubRepositoryOption">Repository</system:String>
     <system:String x:Key="TrayIcon_ReportBugOption">Segnala problema</system:String>
     <system:String x:Key="TrayIcon_QuitOption">Chiudi FluentFlyout</system:String>
-    <system:String x:Key="TaskbarWidgetControlsTitle">Controlli Multimediali Widget</system:String>
+    <system:String x:Key="TaskbarWidgetControlsTitle">Widget Controlli Multimediali</system:String>
     <system:String x:Key="TaskbarWidgetControlsDescription">Mostra i pulsanti di controllo dei contenuti multimediali sul widget</system:String>
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animazioni Widget</system:String>
     <system:String x:Key="TaskbarWidgetAnimatedDescription">Attiva animazioni delicate per il widget</system:String>

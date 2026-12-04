@@ -301,4 +301,11 @@ Możesz pomóc w tworzeniu tłumaczeń na stronie</system:String>
     <system:String x:Key="RelatedSettingsTitle">Powiązane ustawienia</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Skróty Klawiszowe</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Wciśnij skrót klawiszowy aby pokazać Panel Głośności.</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Pokaż Ikonę Odtwarzacza Mediów</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Pokaż ikonę odtwarzacza mediów w prawym dolnym rogu okładki</system:String>
+    <system:String x:Key="ChangelogWindowTitle">Co nowego</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Wszystkie aktualizacje</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Nie udało się wczytać listy zmian. Sprawdź swoje połączenie z internetem i spróbuj ponownie.</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Otwórz listę zmian online</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Przeglądaj wszystkie aktualizacje</system:String>
 </ResourceDictionary>
