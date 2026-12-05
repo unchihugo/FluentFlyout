@@ -58,7 +58,6 @@ public partial class MainWindow : MicaWindow
     private bool _alwaysDisplay = SettingsManager.Current.MediaFlyoutAlwaysDisplay;
     private bool _mediaSessionSupportsSeekbar = false; // default off to handle initialization
     private bool _acrylicEnabled = false; // default off to handle initialization
-    private int _themeOption = SettingsManager.Current.AppTheme;
 
     static Mutex singleton = new Mutex(true, "FluentFlyout"); // to prevent multiple instances of the app
     private bool _volumeShortcutKeyDown;
@@ -85,11 +84,14 @@ public partial class MainWindow : MicaWindow
 
     internal static volatile bool ExplorerRestarting = false;
 
+    private readonly FantCover _songCover;
+
     public MainWindow()
     {
         DataContext = SettingsManager.Current;
         WindowHelper.SetNoActivate(this); // prevents some fullscreen apps from minimizing
         InitializeComponent();
+        _songCover = new FantCover(SongImageBorder, SongImage);
         WindowHelper.SetTopmost(this); // more prevention of fullscreen apps minimizing
 
         _displayRefreshTimer = new DispatcherTimer(DispatcherPriority.Background)
@@ -204,16 +206,24 @@ public partial class MainWindow : MicaWindow
         {
             LocalizationManager.ApplyLocalization();
 
+            string currentVersion;
             try // update last known version. gets the version of the app, works only in release mode
             {
                 var version = Package.Current.Id.Version;
-                SettingsManager.Current.LastKnownVersion = $"v{version.Major}.{version.Minor}.{version.Build}";
+                currentVersion = $"v{version.Major}.{version.Minor}.{version.Build}";
             }
             catch
             {
-                SettingsManager.Current.LastKnownVersion = "debug";
+                currentVersion = "debug";
             }
 
+            if (string.IsNullOrWhiteSpace(SettingsManager.Current.LastViewedChangelogVersion))
+            {
+                SettingsManager.Current.LastViewedChangelogVersion =
+                    string.IsNullOrWhiteSpace(previousVersion) ? currentVersion : previousVersion;
+            }
+
+            SettingsManager.Current.LastKnownVersion = currentVersion;
             Logger.Info($"Current version: {SettingsManager.Current.LastKnownVersion}");
 
             Notifications.ShowFirstOrUpdateNotification(previousVersion, SettingsManager.Current.LastKnownVersion);
@@ -714,6 +724,7 @@ public partial class MainWindow : MicaWindow
         if (!mediaManager.IsStarted || activeSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            UpdateTaskbarPlaybackProgress();
             return;
         }
 
@@ -723,8 +734,39 @@ public partial class MainWindow : MicaWindow
 
         var playbackInfo = activeSession.ControlSession.GetPlaybackInfo();
         var thumbnail = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
+        var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(activeSession.Id).Item2;
         BitmapHelper.GetDominantColors(1);
-        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls);
+        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon);
+        UpdateTaskbarPlaybackProgress(activeSession);
+    }
+
+    private void UpdateTaskbarPlaybackProgress(MediaSession? mediaSession = null)
+    {
+        var session = mediaSession ?? GetActiveMediaSession();
+        if (session?.ControlSession == null)
+        {
+            taskbarWindow?.UpdatePlaybackProgress(TimeSpan.Zero, TimeSpan.Zero, DateTimeOffset.Now, false);
+            return;
+        }
+
+        var timeline = session.ControlSession.GetTimelineProperties();
+        if (timeline == null)
+        {
+            taskbarWindow?.UpdatePlaybackProgress(TimeSpan.Zero, TimeSpan.Zero, DateTimeOffset.Now, false);
+            return;
+        }
+
+        TimeSpan duration = timeline.MaxSeekTime > timeline.StartTime
+            ? timeline.MaxSeekTime - timeline.StartTime
+            : timeline.EndTime - timeline.StartTime;
+        TimeSpan position = timeline.Position - timeline.StartTime;
+        var playbackInfo = session.ControlSession.GetPlaybackInfo();
+
+        taskbarWindow?.UpdatePlaybackProgress(
+            position,
+            duration,
+            timeline.LastUpdatedTime,
+            playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
     }
 
     public void reportBug(object? sender, EventArgs e)
@@ -779,6 +821,7 @@ public partial class MainWindow : MicaWindow
         if (focusedSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            UpdateTaskbarPlaybackProgress();
             return;
         }
 
@@ -786,11 +829,14 @@ public partial class MainWindow : MicaWindow
         if (tbSongInfo != null)
         {
             var tbThumbnail = BitmapHelper.GetThumbnail(tbSongInfo.Thumbnail);
+            var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(focusedSession.Id).Item2;
             BitmapHelper.GetDominantColors(1);
             var tbPlayback = focusedSession.ControlSession.GetPlaybackInfo();
 
-            taskbarWindow?.UpdateUi(tbSongInfo.Title, tbSongInfo.Artist, tbThumbnail, tbPlayback?.PlaybackStatus, tbPlayback?.Controls);
+            taskbarWindow?.UpdateUi(tbSongInfo.Title, tbSongInfo.Artist, tbThumbnail, tbPlayback?.PlaybackStatus, tbPlayback?.Controls, mediaPlayerIcon);
         }
+
+        UpdateTaskbarPlaybackProgress(focusedSession);
 
         if (IsVisible)
         {
@@ -815,6 +861,7 @@ public partial class MainWindow : MicaWindow
         if (currentActiveSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            UpdateTaskbarPlaybackProgress();
             return;
         }
 
@@ -838,9 +885,11 @@ public partial class MainWindow : MicaWindow
         previousMediaPropertyThumbnail = checkThumbnail;
 
         var thumbnail = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
+        var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(currentActiveSession.Id).Item2;
         BitmapHelper.GetDominantColors(1);
 
-        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls);
+        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon);
+        UpdateTaskbarPlaybackProgress(currentActiveSession);
 
         pauseOtherMediaSessionsIfNeeded(mediaSession);
 
@@ -898,6 +947,8 @@ public partial class MainWindow : MicaWindow
     private void MediaManager_OnAnyTimelinePropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties timelineProperties)
     {
         if (GetActiveMediaSession() is not { } session || session.Id != mediaSession.Id) return;
+
+        UpdateTaskbarPlaybackProgress(session);
 
         if (_seekBarEnabled)
         {
@@ -974,28 +1025,34 @@ public partial class MainWindow : MicaWindow
             {
                 if (vkCode == 0x14 && SettingsManager.Current.LockKeysCapsEnabled) // Caps Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_CapsLock").ToString(), Keyboard.IsKeyToggled(Key.CapsLock));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_CapsLock").ToString(), Keyboard.IsKeyToggled(Key.CapsLock));
                 }
                 else if (vkCode == 0x90 && SettingsManager.Current.LockKeysNumEnabled) // Num Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_NumLock").ToString(), Keyboard.IsKeyToggled(Key.NumLock));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_NumLock").ToString(), Keyboard.IsKeyToggled(Key.NumLock));
                 }
                 else if (vkCode == 0x91 && SettingsManager.Current.LockKeysScrollEnabled) // Scroll Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_ScrollLock").ToString(), Keyboard.IsKeyToggled(Key.Scroll));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_ScrollLock").ToString(), Keyboard.IsKeyToggled(Key.Scroll));
                 }
                 else if (vkCode == 0x2D && SettingsManager.Current.LockKeysInsertEnabled) // Insert
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout("Insert", Keyboard.IsKeyToggled(Key.Insert));
+                    ShowLockFlyoutAfterHook("Insert", Keyboard.IsKeyToggled(Key.Insert));
                 }
             }
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
     }
+
+    // Windows holds the key until the hook returns, and it can call the hook while WPF waits inside
+    // its pen and touch code. Creating a window then makes that code throw, so the Lock Keys window
+    // is created and shown after the hook returns. See App.OnDispatcherUnhandledException.
+    private void ShowLockFlyoutAfterHook(string? key, bool isOn) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            lockWindow ??= new LockWindow();
+            lockWindow.ShowLockFlyout(key, isOn);
+        });
 
     // show the media flyout with debounce
     private bool TryShowMediaFlyoutDebounced()
@@ -1157,7 +1214,7 @@ public partial class MainWindow : MicaWindow
             {
                 SongTitle.Text = "No media playing";
                 SongArtist.Text = string.Empty;
-                SongImage.ImageSource = null;
+                _songCover.Source = null;
                 SymbolPlayPause.Symbol = Wpf.Ui.Controls.SymbolRegular.Stop16;
                 ControlPlayPause.IsEnabled = false;
                 ControlPlayPause.Opacity = 0.35;
@@ -1259,8 +1316,7 @@ public partial class MainWindow : MicaWindow
                 }
 
                 // acrylic effect setting
-                if (SettingsManager.Current.MediaFlyoutAcrylicWindowEnabled != _acrylicEnabled
-                || SettingsManager.Current.AppTheme != _themeOption) // if theme changes, reapply acrylic for updated background color
+                if (SettingsManager.Current.MediaFlyoutAcrylicWindowEnabled != _acrylicEnabled)
                 {
                     _acrylicEnabled = SettingsManager.Current.MediaFlyoutAcrylicWindowEnabled;
                     ToggleBlur(); // called enabled but it actually toggles based on the setting
@@ -1276,7 +1332,7 @@ public partial class MainWindow : MicaWindow
                 SongTitle.Text = songInfo.Title;
                 SongArtist.Text = songInfo.Artist;
                 var image = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
-                SongImage.ImageSource = image;
+                _songCover.Source = image;
 
                 // set tooltip
                 SongInfoStackPanel.ToolTip = string.Empty;
@@ -1894,12 +1950,10 @@ public partial class MainWindow : MicaWindow
             {
                 // update theme for taskbar widget since it's independent from the main app theme
                 ThemeManager.UpdateTaskbarWidget();
-                // update Acrylic windows background colors
-                WindowBlurHelper.AdjustBlurOpacityForAllWindows(SettingsManager.Current.AcrylicBlurOpacity);
             }
             catch (Exception ex)
             {
-                Logger.Error(ex, "Failed to apply theme changes to taskbar widgets or Acrylic windows");
+                Logger.Error(ex, "Failed to apply theme changes to the taskbar widget");
             }
             return 0;
         }
