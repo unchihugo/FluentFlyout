@@ -76,7 +76,17 @@ public partial class VolumeMixerWindow : MicaWindow
 
         if (_isHiding)
         {
-            _ = Task.Run(HideVolumeOsd);
+            _ = Task.Run(async () =>
+            {
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    if (HideVolumeOsd())
+                        break;
+
+                    if (attempt < 2)
+                        await Task.Delay(100);
+                }
+            });
 
             _isHiding = false;
             if (SettingsManager.Current.VolumeMixerAcrylicWindowEnabled)
@@ -217,7 +227,7 @@ public partial class VolumeMixerWindow : MicaWindow
     }
 
     // derived from gpkgpk/HideVolumeOSD: https://github.com/gpkgpk/HideVolumeOSD
-    private static void HideVolumeOsd()
+    private static bool HideVolumeOsd()
     {
         if (_nativeOsdElement != IntPtr.Zero)
         {
@@ -235,7 +245,7 @@ public partial class VolumeMixerWindow : MicaWindow
 
                 ShowWindow(_nativeOsdElement, SW_SHOWMINNOACTIVE);
                 Logger.Debug("Successfully hid volume OSD.");
-                return;
+                return true;
             }
             catch (Exception ex)
             {
@@ -277,7 +287,7 @@ public partial class VolumeMixerWindow : MicaWindow
         if (hwndOsd == IntPtr.Zero)
         {
             Logger.Warn("OSD window not found.");
-            return;
+            return false;
         }
 
         // the parent owns the hit-test region on the desktop
@@ -289,6 +299,7 @@ public partial class VolumeMixerWindow : MicaWindow
             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         ShowWindow(_nativeOsdElement, SW_SHOWMINNOACTIVE);
         Logger.Debug("Successfully hid volume OSD.");
+        return true;
     }
 
     public static void ShowVolumeOsd()
