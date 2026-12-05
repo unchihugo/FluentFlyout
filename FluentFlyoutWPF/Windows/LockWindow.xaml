@@ -39,7 +39,7 @@
     </Window.Triggers>
 
     <Grid>
-    <Grid Margin="16,6,12,10">
+    <Grid x:Name="LockKeysContent" Margin="16,6,12,10">
         <Viewbox Name="LockSymbol" HorizontalAlignment="Left" Width="22" Height="22" VerticalAlignment="Center" Margin="0,0,0,-2">
             <Canvas Width="24" Height="24" ClipToBounds="False">
                 <Path Data="M7.25 7A3.25 3.25 0 0 0 4 10.25v7.5C4 19.55 5.46 21 7.25 21h9.5c1.8 0 3.25-1.46 3.25-3.25v-7.5C20 8.45 18.54 7 16.75 7H7.25Zm0 1.5h9.5c.97 0 1.75.78 1.75 1.75v7.5c0 .97-.78 1.75-1.75 1.75h-9.5c-.97 0-1.75-.78-1.75-1.75v-7.5c0-.97.78-1.75 1.75-1.75Z"
@@ -62,6 +62,14 @@
                 <TextBlock Name="LockTextBlock" Text="Loading..." FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </Grid>
+
+        <StackPanel x:Name="LanguageContent" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,4" Visibility="Collapsed">
+            <Grid Width="24" Height="24" VerticalAlignment="Center">
+                <Ellipse Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" StrokeThickness="1.5"/>
+                <TextBlock Name="LangShortText" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
+            </Grid>
+            <TextBlock Name="LangFullText" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
 
         <!--<Rectangle Fill="{ui:ThemeResource SmokeFillColorDefaultBrush}" Height="14" Width="Auto" VerticalAlignment="Bottom" />-->
         <Rectangle Name="LockIndicatorRectangle" Fill="{DynamicResource MicaWPF.Brushes.AccentFillColorDefault}" Height="3" RadiusX="2" RadiusY="2" Width="60" Margin="0,0,0,7" VerticalAlignment="Bottom"/>
