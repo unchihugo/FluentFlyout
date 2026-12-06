@@ -77,7 +77,7 @@ verbergt herhalen, shuffle en spelerinfo</system:String>
     <system:String x:Key="UpdateToastMessage">Je zit nu op {0}.</system:String>
     <system:String x:Key="UpdateToastButton">Bekijk Updates</system:String>
     <system:String x:Key="HideTrayIconPerk">Verberg het systeemvak icoon</system:String>
-    <system:String x:Key="HideTrayIconTitle">Verberg Tray icoon volledig</system:String>
+    <system:String x:Key="HideTrayIconTitle">Verberg Tray Icoon Volledig</system:String>
     <system:String x:Key="HideTrayIconDescription">Open de instellingen door het programma twee keer te starten</system:String>
     <system:String x:Key="AnimationSettingsTitle">Animatie-instellingen</system:String>
     <system:String x:Key="Enabled">Ingeschakeld</system:String>
@@ -187,4 +187,23 @@ Opmerking: Aangezien dit een open-sourceproject is, zijn deze functies ook grati
     <system:String x:Key="AnonymousUsageDataTitle">Verstuur anonieme gebruikersdata</system:String>
     <system:String x:Key="AnonymousUsageDataDescription">Help de app te verbeteren door anonieme, non-identificeerbare gebruikersdata te verzenden</system:String>
     <system:String x:Key="Win11TrayIconDescription">Gebruik een systeemvakpictogram dat overeenkomt met Windows 11 (klik om het thema te herladen)</system:String>
+    <system:String x:Key="ContextMenuSessionSwitcher">Veranderen van sessie</system:String>
+    <system:String x:Key="SessionSwitcherAuto">Automatisch</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Toon Mediaspeler Icoon</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Toon de mediaspelers icoon rechtsonder de albumcover</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Weergavemodus Zoekbalk</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Kies waar de afspeelvoortgang verschijnt op de taakbalk widget</system:String>
+    <system:String x:Key="AnimationSettingsDescription">Pas de animaties aan naar je smaak</system:String>
+    <system:String x:Key="AnimationDurationScaleTitle">Duratieschaal Animatie</system:String>
+    <system:String x:Key="AnimationDurationScaleDescription">Snellere of tragere animatiesnelheid van de flyout (Standaard: 1x)</system:String>
+    <system:String x:Key="AnimationSpeedOff">Uit</system:String>
+    <system:String x:Key="AnimationEasingStyleTitle">Animatieversoepelingstijl</system:String>
+    <system:String x:Key="AnimationEasingStyleDescription">(Standaard: Kwadratisch)</system:String>
+    <system:String x:Key="EasingLinear" xml:space="preserve"> Lineair</system:String>
+    <system:String x:Key="EasingSine" xml:space="preserve"> Sinus</system:String>
+    <system:String x:Key="EasingQuadratic" xml:space="preserve"> Kwadratisch</system:String>
+    <system:String x:Key="EasingCubic" xml:space="preserve"> Kubisch</system:String>
+    <system:String x:Key="NativeExperienceInfo">Voor de oorspronkelijke Windows 11 ervaring zouden de instellingen op standaard moeten blijven.</system:String>
+    <system:String x:Key="DisableOnFullscreenTitle">Schakel Flyouts uit als DirectX volledig schermprogramma is gedetecteerd</system:String>
+    <system:String x:Key="DisableOnFullscreenDescription">Voorkomt dat DirectX spellen in exclusieve volledig scherm modus minimaliseren als een flyout opduikt</system:String>
 </ResourceDictionary>
