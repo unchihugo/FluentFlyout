@@ -299,4 +299,8 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="ContextMenuSessionSwitcher">Cmabia sessione</system:String>
     <system:String x:Key="SessionSwitcherAuto">Automatico</system:String>
     <system:String x:Key="RelatedSettingsTitle">Impostazioni correlate</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Mostra l'icona del Player Media</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Mostra l'icona del media player in basso a destra della copertina dell'album</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Modalità di visualizzazione della barra di scorrimento</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Scegli dove visualizzare l'avanzamento della riproduzione nel widget della barra delle applicazioni</system:String>
 </ResourceDictionary>
