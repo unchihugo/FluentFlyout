@@ -308,4 +308,6 @@ Nota: Como um projeto de código aberto, esses recursos também estão disponív
     <system:String x:Key="ChangelogLoadFailedText">Não foi possível carregar o registro de alterações. Verifique sua conexão e tente novamente.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Abrir registro de alterações online</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Ver todas as atualizações</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Modo de exibição da barra de progresso</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Escolha onde o progresso da reprodução aparece no widget da barra de tarefas</system:String>
 </ResourceDictionary>
