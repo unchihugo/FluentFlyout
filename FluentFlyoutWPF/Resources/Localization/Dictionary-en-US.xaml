@@ -183,6 +183,10 @@ Note: As an open-source project, these features are also available for free via 
     <System:String x:Key="AnimationSpeedOff">Off</System:String>
     <System:String x:Key="AnimationEasingStyleTitle">Animation Easing Style</System:String>
     <System:String x:Key="AnimationEasingStyleDescription">(default: Quadratic)</System:String>
+    <System:String x:Key="SongChangeAnimationDurationTitle">Song change transition (ms)</System:String>
+    <System:String x:Key="SongChangeAnimationDurationDescription">How long the title and artist take to fade back in when the song changes, 0 to turn off (default: 700)</System:String>
+    <System:String x:Key="SongChangeAnimationStartOpacityTitle">Song change start opacity (%)</System:String>
+    <System:String x:Key="SongChangeAnimationStartOpacityDescription">How visible the title and artist stay when the song changes, higher is gentler (default: 40)</System:String>
     <System:String x:Key="EasingLinear" xml:space="preserve"> Linear</System:String>
     <System:String x:Key="EasingSine" xml:space="preserve"> Sine</System:String>
     <System:String x:Key="EasingQuadratic" xml:space="preserve"> Quadratic</System:String>

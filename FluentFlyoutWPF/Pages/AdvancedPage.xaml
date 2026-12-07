@@ -47,7 +47,7 @@
                         </StackPanel>
                     </ui:CardControl>
                   
-                    <ui:CardControl x:Name="AnimationEasingStyleTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon BezierCurveSquare12}" Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0" CornerRadius="0" Padding="52,16,16,16">
+                    <ui:CardControl x:Name="AnimationEasingStyleTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon BezierCurveSquare12}" Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="52,16,16,16">
                         <ui:CardControl.Header>
                             <StackPanel Orientation="Vertical">
                                 <TextBlock Text="{DynamicResource AnimationEasingStyleTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
@@ -61,6 +61,34 @@
                                 <ComboBoxItem Content="{DynamicResource EasingQuadratic}" />
                                 <ComboBoxItem Content="{DynamicResource EasingCubic}" />
                             </ComboBox>
+                        </StackPanel>
+                    </ui:CardControl>
+
+                    <ui:CardControl x:Name="SongChangeAnimationDurationTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Timer24}" Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0,0,0,1" CornerRadius="0" Padding="52,16,16,16">
+                        <ui:CardControl.Header>
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="{DynamicResource SongChangeAnimationDurationTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource SongChangeAnimationDurationDescription}" FontSize="12" Opacity="0.5" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Slider Minimum="0" Maximum="2000" Value="{Binding SongChangeAnimationDuration, Mode=TwoWay}" TickFrequency="50" IsSnapToTickEnabled="True" Width="150"
+                                    IsMoveToPointEnabled="True" VerticalAlignment="Center" />
+                            <ui:TextBlock Text="{Binding SongChangeAnimationDuration}" Width="44" TextAlignment="Center" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:CardControl>
+
+                    <ui:CardControl x:Name="SongChangeAnimationStartOpacityTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon BrightnessHigh24}" Background="Transparent" BorderBrush="{ui:ThemeResource CardStrokeColorDefaultSolidBrush}" BorderThickness="0" CornerRadius="0" Padding="52,16,16,16">
+                        <ui:CardControl.Header>
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="{DynamicResource SongChangeAnimationStartOpacityTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource SongChangeAnimationStartOpacityDescription}" FontSize="12" Opacity="0.5" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Slider Minimum="0" Maximum="90" Value="{Binding SongChangeAnimationStartOpacity, Mode=TwoWay}" TickFrequency="5" IsSnapToTickEnabled="True" Width="150"
+                                    IsMoveToPointEnabled="True" VerticalAlignment="Center" />
+                            <ui:TextBlock Text="{Binding SongChangeAnimationStartOpacity}" Width="44" TextAlignment="Center" Margin="12,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </ui:CardControl>
                 </StackPanel>
