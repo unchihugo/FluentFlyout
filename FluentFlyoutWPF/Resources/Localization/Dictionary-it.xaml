@@ -303,4 +303,10 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Mostra l'icona del media player in basso a destra della copertina dell'album</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Modalità di visualizzazione della barra di scorrimento</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Scegli dove visualizzare l'avanzamento della riproduzione nel widget della barra delle applicazioni</system:String>
+    <system:String x:Key="ChangelogWindowTitle">Novità</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Tutti gli aggiornamenti</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Apri le note di rilascio online</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Guarda tutti gli aggiornamenti</system:String>
+    <system:String x:Key="VolumeFlyoutShortcutTitle">Shortcut tastiera</system:String>
+    <system:String x:Key="VolumeFlyoutShortcutDescription">Premi i tasti di collegamento per mostrare il flyout del volume</system:String>
 </ResourceDictionary>
