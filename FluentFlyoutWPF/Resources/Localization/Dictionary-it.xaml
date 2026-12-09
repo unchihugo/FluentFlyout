@@ -309,4 +309,5 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Guarda tutti gli aggiornamenti</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Shortcut tastiera</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Premi i tasti di collegamento per mostrare il flyout del volume</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Impossibile caricare la Home. Controlla la connessione e riprova.</system:String>
 </ResourceDictionary>
