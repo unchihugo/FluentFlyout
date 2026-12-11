@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows.Threading;
 
 namespace FluentFlyoutWPF.ViewModels;
@@ -32,6 +33,9 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string DeviceName { get; set; }
+
+    [ObservableProperty]
+    public partial AudioEndpointType EndpointType { get; set; }
 
     [ObservableProperty]
     public partial bool IsExpanded { get; set; }
@@ -64,6 +68,7 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
         if (_device == null)
         {
             DeviceName = string.Empty;
+            EndpointType = AudioEndpointType.Speakers;
             MasterVolume = 0f;
             IsMasterMuted = false;
             ClearSessions();
@@ -71,6 +76,7 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
         }
 
         DeviceName = _device.FriendlyName;
+        EndpointType = AudioDeviceMonitor.GetEndpointType(_device);
         SyncMasterFromDevice();
         RefreshSessions();
     }
@@ -252,13 +258,29 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
 
     public void OnPollTick(object? sender, EventArgs e)
     {
-        SyncMasterFromDevice();
-
-        foreach (var session in Sessions)
+        try
         {
-            session.SyncFromDevice();
-            //Logger.Trace("Session '{0}' (PID {1}) - Volume: {2}, Muted: {3}, State: {4}",
-            //    session.DisplayName, session.ProcessId, session.Volume, session.IsMuted, session.State);
+            SyncMasterFromDevice();
+
+            // iterate over a copy: SyncFromDevice can raise VolumeChanged, and its handlers may call RefreshSessions()
+            foreach (var session in Sessions.ToArray())
+            {
+                session.SyncFromDevice();
+            }
+        }
+        catch (COMException ex)
+        {
+            // device invalidated (e.g. disabled/removed); reattach to the current default device
+            Logger.Warn(ex, "Audio device unavailable, reattaching volume mixer");
+            try
+            {
+                AttachDevice(AudioDeviceMonitor.Instance.GetDefaultRenderDevice());
+            }
+            catch (Exception attachEx)
+            {
+                Logger.Warn(attachEx, "Failed to reattach audio device");
+                _device = null;
+            }
         }
     }
 

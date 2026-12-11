@@ -30,8 +30,9 @@ internal static class Notifications
             {
                 switch (action)
                 {
-                    case "viewChanges":
-                        OpenChangelogInBrowser();
+                    case "openSettings":
+                        // Opening settings automatically opens the changelog for new versions.
+                        Application.Current.Dispatcher.Invoke(() => FluentFlyoutWPF.SettingsWindow.ShowInstance());
                         break;
                     case "downloadUpdate":
                         if (args.TryGetValue("url", out string url))
@@ -73,10 +74,10 @@ internal static class Notifications
                 new ToastContentBuilder()
                     .AddText(Application.Current.FindResource("UpdateToastTitle").ToString())
                     .AddText(string.Format(Application.Current.FindResource("UpdateToastMessage").ToString(), currentVersion))
-                    .AddArgument("action", "viewChanges")
+                    .AddArgument("action", "openSettings")
                     .AddButton(new ToastButton()
                         .SetContent(Application.Current.FindResource("UpdateToastButton").ToString())
-                        .AddArgument("action", "viewChanges")
+                        .AddArgument("action", "openSettings")
                         .SetBackgroundActivation())
                     .Show();
 
