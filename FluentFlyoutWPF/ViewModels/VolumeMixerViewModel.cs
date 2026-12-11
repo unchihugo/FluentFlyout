@@ -10,6 +10,7 @@ using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows.Threading;
 
 namespace FluentFlyoutWPF.ViewModels;
@@ -257,14 +258,29 @@ public partial class VolumeMixerViewModel : ObservableObject, IDisposable
 
     public void OnPollTick(object? sender, EventArgs e)
     {
-        SyncMasterFromDevice();
-
-        // iterate over a copy: SyncFromDevice can raise VolumeChanged, and its handlers may call RefreshSessions()
-        foreach (var session in Sessions.ToArray())
+        try
         {
-            session.SyncFromDevice();
-            //Logger.Trace("Session '{0}' (PID {1}) - Volume: {2}, Muted: {3}, State: {4}",
-            //    session.DisplayName, session.ProcessId, session.Volume, session.IsMuted, session.State);
+            SyncMasterFromDevice();
+
+            // iterate over a copy: SyncFromDevice can raise VolumeChanged, and its handlers may call RefreshSessions()
+            foreach (var session in Sessions.ToArray())
+            {
+                session.SyncFromDevice();
+            }
+        }
+        catch (COMException ex)
+        {
+            // device invalidated (e.g. disabled/removed); reattach to the current default device
+            Logger.Warn(ex, "Audio device unavailable, reattaching volume mixer");
+            try
+            {
+                AttachDevice(AudioDeviceMonitor.Instance.GetDefaultRenderDevice());
+            }
+            catch (Exception attachEx)
+            {
+                Logger.Warn(attachEx, "Failed to reattach audio device");
+                _device = null;
+            }
         }
     }
 
