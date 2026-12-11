@@ -27,12 +27,13 @@
 hides repeat, shuffle and player info</System:String>
     <System:String x:Key="SelectedMonitorTitle">Flyout Target Display</System:String>
     <System:String x:Key="FlyoutPositionTitle">Flyout Position</System:String>
-    <System:String x:Key="PositionBottomLeft" xml:space="preserve"> Bottom Left</System:String>
-    <System:String x:Key="PositionBottomCenter" xml:space="preserve"> Bottom Center</System:String>
-    <System:String x:Key="PositionBottomRight" xml:space="preserve"> Bottom Right</System:String>
-    <System:String x:Key="PositionTopLeft" xml:space="preserve"> Top Left</System:String>
-    <System:String x:Key="PositionTopCenter" xml:space="preserve"> Top Center</System:String>
-    <System:String x:Key="PositionTopRight" xml:space="preserve"> Top Right</System:String>
+    <System:String x:Key="PositionDefault">Default</System:String>
+    <System:String x:Key="PositionBottomLeft" xml:space="preserve">Bottom Left</System:String>
+    <System:String x:Key="PositionBottomCenter" xml:space="preserve">Bottom Center</System:String>
+    <System:String x:Key="PositionBottomRight" xml:space="preserve">Bottom Right</System:String>
+    <System:String x:Key="PositionTopLeft" xml:space="preserve">Top Left</System:String>
+    <System:String x:Key="PositionTopCenter" xml:space="preserve">Top Center</System:String>
+    <System:String x:Key="PositionTopRight" xml:space="preserve">Top Right</System:String>
     <System:String x:Key="FlyoutStayDurationTitle">Flyout Stay Duration</System:String>
     <System:String x:Key="FlyoutStayDurationDescription">(default: 3000 ms)</System:String>
     <System:String x:Key="MillisecondsUnit">ms</System:String>
@@ -146,6 +147,7 @@ Note: As an open-source project, these features are also available for free via 
     <System:String x:Key="LockKeysStayDurationDescription">(default: 2000 ms)</System:String>
     <System:String x:Key="LockKeysBoldUITitle">Bold Symbol and Font</System:String>
     <System:String x:Key="LockKeysBoldUIDescription">Emphasizes the flyout symbol and font</System:String>
+    <System:String x:Key="LockKeysPositionTitle">Lock Keys Position</System:String>
     <System:String x:Key="LockKeysCursorUITitle">Preferred Target Display</System:String>
     <System:String x:Key="LockKeysCursorUIDescription" xml:space="preserve">Choose which monitor to display the flyout.</System:String>
     <System:String x:Key="DefaultLockLayoutPosition">Default (Flyout Target Display)</System:String>
