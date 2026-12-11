@@ -207,6 +207,18 @@ public partial class UserSettings : ObservableObject
     public partial int FlyoutAnimationEasingStyle { get; set; }
 
     /// <summary>
+    /// Length of the song change transition on the media flyout and taskbar widget in milliseconds (0 turns it off)
+    /// </summary>
+    [ObservableProperty]
+    public partial int SongChangeAnimationDuration { get; set; }
+
+    /// <summary>
+    /// Opacity in percent the song title and artist start from when the song changes
+    /// </summary>
+    [ObservableProperty]
+    public partial int SongChangeAnimationStartOpacity { get; set; }
+
+    /// <summary>
     /// Enable lock keys flyout (shows Caps/Num/Scroll status)
     /// </summary>
     [ObservableProperty]
@@ -798,6 +810,8 @@ public partial class UserSettings : ObservableObject
         SettingsWindowTop = double.NaN;
         SettingsWindowState = WindowState.Normal;
         FlyoutAnimationEasingStyle = 2;
+        SongChangeAnimationDuration = 700;
+        SongChangeAnimationStartOpacity = 40;
         LockKeysEnabled = true;
         LockKeysCapsEnabled = true;
         LockKeysNumEnabled = true;
