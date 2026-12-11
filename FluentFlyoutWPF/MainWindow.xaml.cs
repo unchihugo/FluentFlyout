@@ -80,6 +80,7 @@ public partial class MainWindow : MicaWindow
     private readonly DispatcherTimer _displayRefreshTimer;
     private string _pendingDisplayRefreshReason = "Unknown";
     private bool _displayRefreshInProgress;
+    private string? _lastDisplaySignature;
     private bool _isCleaningUp;
 
     internal static volatile bool ExplorerRestarting = false;
@@ -99,6 +100,7 @@ public partial class MainWindow : MicaWindow
             Interval = TimeSpan.FromMilliseconds(1000)
         };
         _displayRefreshTimer.Tick += DisplayRefreshTimer_Tick;
+        _lastDisplaySignature = GetDisplaySignature(MonitorUtil.GetMonitors());
 
         if (!singleton.WaitOne(TimeSpan.Zero, true)) // if another instance is already running, close this one
         {
@@ -1769,6 +1771,9 @@ public partial class MainWindow : MicaWindow
         }
     }
 
+    private static string GetDisplaySignature(IReadOnlyList<MonitorUtil.MonitorInfo> monitors) =>
+        string.Join(";", monitors.Select(m => $"{m.deviceId}|{m.isPrimary}|{m.monitorArea}|{m.workArea}|{m.dpiX}x{m.dpiY}"));
+
     private void RefreshDisplayEnvironment(string reason)
     {
         var monitors = MonitorUtil.GetMonitors();
@@ -1777,6 +1782,17 @@ public partial class MainWindow : MicaWindow
             Logger.Warn($"Display environment refresh skipped because no monitors were found ({reason})");
             return;
         }
+
+        // Exclusive fullscreen games broadcast WM_DISPLAYCHANGE every time they lose or regain focus,
+        // even though the desktop mode is the same. Recreating the Taskbar Widget for those can leave
+        // the taskbar unclickable (#701), so only refresh when the display configuration really changed.
+        string signature = GetDisplaySignature(monitors);
+        if (reason == "WM_DISPLAYCHANGE" && signature == _lastDisplaySignature)
+        {
+            Logger.Debug($"Display environment refresh skipped because the display configuration did not change ({reason})");
+            return;
+        }
+        _lastDisplaySignature = signature;
 
         Logger.Info($"Refreshing window DPI and placement after display change ({reason}); monitors={monitors.Count}");
 
