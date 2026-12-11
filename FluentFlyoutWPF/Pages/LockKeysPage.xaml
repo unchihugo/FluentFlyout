@@ -84,6 +84,7 @@
                     </StackPanel>
                 </ui:CardControl.Header>
                 <ComboBox Name="PositionComboBox" SelectedIndex="{Binding LockKeysPosition, Mode=TwoWay}" Style="{StaticResource DefaultComboBoxStyle}">
+                    <ComboBoxItem Content="{DynamicResource PositionDefault}" />
                     <ComboBoxItem Content="{DynamicResource PositionBottomLeft}" />
                     <ComboBoxItem Content="{DynamicResource PositionBottomCenter}" />
                     <ComboBoxItem Content="{DynamicResource PositionBottomRight}" />

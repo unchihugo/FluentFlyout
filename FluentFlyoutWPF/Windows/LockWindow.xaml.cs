@@ -149,7 +149,9 @@ public partial class LockWindow : MicaWindow
         {
             _isHiding = false;
             _openedMonitor = GetPreferredTargetDisplay();
-            _mainWindow.OpenAnimation(window: this, selectedMonitor: _openedMonitor, position: SettingsManager.Current.LockKeysPosition);
+            // 0 = default (bottom center), 1-6 map to the regular flyout positions 0-5
+            int lockKeysPosition = SettingsManager.Current.LockKeysPosition;
+            _mainWindow.OpenAnimation(window: this, alwaysBottom: lockKeysPosition == 0, selectedMonitor: _openedMonitor, position: lockKeysPosition - 1);
         }
         cts.Cancel();
         cts = new CancellationTokenSource();
