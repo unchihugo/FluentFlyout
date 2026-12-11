@@ -162,10 +162,10 @@ public partial class AboutViewModel : ObservableObject
         },
         new LicenseInfo
         {
-            Name = "WPF-UI",
-            Version = "4.3.0",
+            Name = "unchihugo.WPF-UI",
+            Version = "4.4.2",
             License = "MIT",
-            Url = "https://github.com/lepoco/wpfui"
+            Url = "https://github.com/unchihugo/wpfui"
         },
         new LicenseInfo
         {
