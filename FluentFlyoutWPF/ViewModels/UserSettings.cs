@@ -222,6 +222,12 @@ public partial class UserSettings : ObservableObject
     public partial bool LockKeysScrollEnabled { get; set; }
 
     /// <summary>
+    /// Lock keys flyout position on screen. 0 = Default (bottom center), 1-6 = same order as Position (0-5)
+    /// </summary>
+    [ObservableProperty]
+    public partial int LockKeysPosition { get; set; }
+
+    /// <summary>
     /// Lock keys flyout display duration (milliseconds)
     /// </summary>
 
