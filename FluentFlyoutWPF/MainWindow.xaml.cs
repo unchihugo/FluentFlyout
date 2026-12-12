@@ -173,6 +173,7 @@ public partial class MainWindow : MicaWindow
         cts = new CancellationTokenSource();
 
         mediaManager.Start();
+        CaptureSessionPlaybackStates();
 
         _hookProc = HookCallback;
         _hookId = SetHook(_hookProc);
@@ -185,6 +186,8 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
+        mediaManager.OnAnySessionOpened += RestoreSystemFollowOnNewPlayback;
+        mediaManager.OnAnySessionClosed += ForgetSessionPlaybackState;
 
         InitializeHeadsetControls();
 
@@ -815,6 +818,7 @@ public partial class MainWindow : MicaWindow
 #if DEBUG
         Logger.Debug("Playback state changed: " + mediaSession.Id + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
 #endif     
+        RestoreSystemFollowOnNewPlayback(mediaSession);
         pauseOtherMediaSessionsIfNeeded(mediaSession);
 
         var focusedSession = GetActiveMediaSession();
@@ -1632,6 +1636,8 @@ public partial class MainWindow : MicaWindow
             mediaManager.OnAnyPlaybackStateChanged -= CurrentSession_OnPlaybackStateChanged;
             mediaManager.OnAnyTimelinePropertyChanged -= MediaManager_OnAnyTimelinePropertyChanged;
             mediaManager.OnAnySessionClosed -= MediaManager_OnAnySessionClosed;
+            mediaManager.OnAnySessionOpened -= RestoreSystemFollowOnNewPlayback;
+            mediaManager.OnAnySessionClosed -= ForgetSessionPlaybackState;
 
             DisposeHeadsetControls();
 
