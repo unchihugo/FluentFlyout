@@ -10,6 +10,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -51,6 +52,17 @@ public partial class TaskbarWindow : Window
 
     public TaskbarWindow()
     {
+        // Initialize WPF text services before the widget is parented to Explorer's taskbar.
+        // Otherwise opening its first context menu can enter TSF while the taskbar is handling input.
+        try
+        {
+            _ = InputMethod.Current.HandwritingState;
+        }
+        catch (COMException ex)
+        {
+            Logger.Warn(ex, "Failed to initialize text services before creating the taskbar widget");
+        }
+
         WindowHelper.SetNoActivate(this);
         InitializeComponent();
         WindowHelper.SetTopmost(this);
