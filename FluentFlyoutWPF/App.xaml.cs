@@ -40,7 +40,7 @@ public partial class App : Application
         {
             Logger.Warn($"Failed to register for application restart. HRESULT: 0x{restartRegistrationResult:X8}");
         }
-        
+
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         // Register AUMID for toast notifications
