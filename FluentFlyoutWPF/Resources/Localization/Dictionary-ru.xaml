@@ -2,12 +2,12 @@
     <system:String x:Key="BackgroundBlurOption1" xml:space="preserve"> Отключено</system:String>
     <system:String x:Key="BackgroundBlurTitle">Размытие фона</system:String>
     <system:String x:Key="CompactLayoutTitle">Компактный режим</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> Внизу слева</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> Внизу по центру</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> Внизу справа</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> Вверху слева</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> Вверху по центру</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> Вверху справа</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">Внизу слева</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">Внизу по центру</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">Внизу справа</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">Вверху слева</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">Вверху по центру</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">Вверху справа</system:String>
     <system:String x:Key="MillisecondsUnit">мс</system:String>
     <system:String x:Key="SystemSettingsTitle">Система</system:String>
     <system:String x:Key="LaunchOnStartupTitle">Запускать при запуске</system:String>
@@ -311,4 +311,5 @@
     <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Режим отображения полосы перемотки</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Выберите, где отображается прогресс воспроизведения в виджете на панели задач</system:String>
     <system:String x:Key="PositionDefault">По умолчанию</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Положение Клавиш-переключателей</system:String>
 </ResourceDictionary>
