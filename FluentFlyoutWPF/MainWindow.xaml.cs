@@ -83,6 +83,8 @@ public partial class MainWindow : MicaWindow
     private bool _isCleaningUp;
 
     internal static volatile bool ExplorerRestarting = false;
+    internal static volatile bool DisplayChanging = false;
+    private int _taskbarRecreateVersion;
 
     private readonly FantCover _songCover;
 
@@ -1741,6 +1743,14 @@ public partial class MainWindow : MicaWindow
             return;
         }
 
+        // Get the widget out of Explorer's taskbar right away: while Explorer rebuilds its taskbars,
+        // a child window (and UI Automation queries against it) can deadlock the taskbar.
+        if (!DisplayChanging)
+        {
+            DisplayChanging = true;
+            taskbarWindow?.DetachFromTaskbar();
+        }
+
         _pendingDisplayRefreshReason = reason;
         _displayRefreshTimer.Stop();
         _displayRefreshTimer.Start();
@@ -1775,6 +1785,7 @@ public partial class MainWindow : MicaWindow
         if (monitors.Count == 0)
         {
             Logger.Warn($"Display environment refresh skipped because no monitors were found ({reason})");
+            _ = RecreateTaskbarWindowAfterDelayAsync();
             return;
         }
 
@@ -1815,7 +1826,31 @@ public partial class MainWindow : MicaWindow
             volumeMixerWindow = new VolumeMixerWindow();
         }
 
-        RecreateTaskbarWindow();
+        // Give Explorer time to finish rebuilding its taskbars before re-attaching the widget.
+        _ = RecreateTaskbarWindowAfterDelayAsync();
+    }
+
+    private async Task RecreateTaskbarWindowAfterDelayAsync()
+    {
+        int version = ++_taskbarRecreateVersion;
+        try
+        {
+            await Task.Delay(2500);
+            while (ExplorerRestarting)
+                await Task.Delay(250);
+
+            // a newer display change owns the recreation
+            if (_isCleaningUp || version != _taskbarRecreateVersion)
+                return;
+
+            DisplayChanging = false;
+            RecreateTaskbarWindow();
+        }
+        catch (Exception ex)
+        {
+            DisplayChanging = false;
+            Logger.Error(ex, "Failed to recreate Taskbar Widget after display change");
+        }
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -2058,6 +2093,7 @@ public partial class MainWindow : MicaWindow
             {
                 try
                 {
+                    taskbarWindow.DetachFromTaskbar();
                     taskbarWindow.Close();
                 }
                 catch { }
