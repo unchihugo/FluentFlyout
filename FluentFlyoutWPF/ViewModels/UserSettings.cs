@@ -321,6 +321,18 @@ public partial class UserSettings : ObservableObject
     public partial string LastViewedChangelogVersion { get; set; }
 
     /// <summary>
+    /// True once settings were opened while premium was owned (arms the review prompt for the next open)
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ReviewPromptArmed { get; set; }
+
+    /// <summary>
+    /// True once the review prompt has been answered or dismissed; never shown again
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ReviewPromptShown { get; set; }
+
+    /// <summary>
     /// Show seekbar if the player supports it
     /// </summary>
     [ObservableProperty]

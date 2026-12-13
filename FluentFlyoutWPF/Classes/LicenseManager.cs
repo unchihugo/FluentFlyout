@@ -262,6 +262,54 @@ public class LicenseManager
     }
 
     /// <summary>
+    /// Shows a one-time review prompt for Store users who own premium, on the settings open after the first premium one.
+    /// </summary>
+    public async Task ShowReviewPromptIfEligibleAsync(Window owner, bool force = false)
+    {
+        var settings = SettingsManager.Current;
+
+        if (!force)
+        {
+            if (!_isStoreVersion || !_isPremiumUnlocked || settings.ReviewPromptShown)
+                return;
+
+            if (!settings.ReviewPromptArmed)
+            {
+                settings.ReviewPromptArmed = true;
+                return;
+            }
+        }
+
+        if (!force)
+            settings.ReviewPromptShown = true;
+
+        var dialog = new MessageBox
+        {
+            Title = Application.Current.TryFindResource("ReviewPromptTitle").ToString() ?? string.Empty,
+            Content = Application.Current.TryFindResource("ReviewPromptMessage").ToString() ?? string.Empty,
+            PrimaryButtonText = Application.Current.TryFindResource("ReviewPromptRate").ToString() ?? string.Empty,
+            CloseButtonText = Application.Current.TryFindResource("ReviewPromptLater").ToString() ?? string.Empty,
+            Owner = owner,
+        };
+
+        var result = await dialog.ShowDialogAsync();
+        if (result != Wpf.Ui.Controls.MessageBoxResult.Primary)
+            return;
+
+        try
+        {
+            _storeContext ??= StoreContext.GetDefault();
+            WinRT.Interop.InitializeWithWindow.Initialize(_storeContext, new WindowInteropHelper(owner).Handle);
+            var rateResult = await _storeContext.RequestRateAndReviewAppAsync();
+            Logger.Info("Review request finished with status {Status}", rateResult.Status);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Error requesting Store review");
+        }
+    }
+
+    /// <summary>
     /// Refreshes the license status (checks for changes)
     /// </summary>
     public async Task RefreshLicenseAsync()
@@ -369,6 +417,7 @@ public class LicenseManager
             if (success)
             {
                 SettingsManager.Current.IsPremiumUnlocked = true;
+                SettingsManager.Current.ReviewPromptArmed = true;
 
                 MessageBox messageBox = new()
                 {
