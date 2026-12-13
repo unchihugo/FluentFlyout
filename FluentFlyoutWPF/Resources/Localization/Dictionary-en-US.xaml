@@ -27,12 +27,13 @@
 hides repeat, shuffle and player info</System:String>
     <System:String x:Key="SelectedMonitorTitle">Flyout Target Display</System:String>
     <System:String x:Key="FlyoutPositionTitle">Flyout Position</System:String>
-    <System:String x:Key="PositionBottomLeft" xml:space="preserve"> Bottom Left</System:String>
-    <System:String x:Key="PositionBottomCenter" xml:space="preserve"> Bottom Center</System:String>
-    <System:String x:Key="PositionBottomRight" xml:space="preserve"> Bottom Right</System:String>
-    <System:String x:Key="PositionTopLeft" xml:space="preserve"> Top Left</System:String>
-    <System:String x:Key="PositionTopCenter" xml:space="preserve"> Top Center</System:String>
-    <System:String x:Key="PositionTopRight" xml:space="preserve"> Top Right</System:String>
+    <System:String x:Key="PositionDefault">Default</System:String>
+    <System:String x:Key="PositionBottomLeft" xml:space="preserve">Bottom Left</System:String>
+    <System:String x:Key="PositionBottomCenter" xml:space="preserve">Bottom Center</System:String>
+    <System:String x:Key="PositionBottomRight" xml:space="preserve">Bottom Right</System:String>
+    <System:String x:Key="PositionTopLeft" xml:space="preserve">Top Left</System:String>
+    <System:String x:Key="PositionTopCenter" xml:space="preserve">Top Center</System:String>
+    <System:String x:Key="PositionTopRight" xml:space="preserve">Top Right</System:String>
     <System:String x:Key="FlyoutStayDurationTitle">Flyout Stay Duration</System:String>
     <System:String x:Key="FlyoutStayDurationDescription">(default: 3000 ms)</System:String>
     <System:String x:Key="MillisecondsUnit">ms</System:String>
@@ -78,6 +79,8 @@ hides repeat, shuffle and player info</System:String>
     <System:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Show Media Player Icon</System:String>
     <System:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Show the media player's icon at the bottom-right of the album art</System:String>
     <System:String x:Key="TaskbarWidgetControlsTitle">Widget Media Controls</System:String>
+    <System:String x:Key="TaskbarWidgetSeekbarModeTitle">Seekbar Display Mode</System:String>
+    <System:String x:Key="TaskbarWidgetSeekbarModeDescription">Choose where the playback progress appears on the taskbar widget</System:String>
     <System:String x:Key="TaskbarWidgetControlsDescription">Show media control buttons on the widget</System:String>
     <System:String x:Key="TaskbarWidgetControlsPositionTitle">Media Controls Position</System:String>
     <System:String x:Key="TaskbarWidgetControlsPositionDescription">Choose where to display the media control buttons</System:String>
@@ -144,6 +147,7 @@ Note: As an open-source project, these features are also available for free via 
     <System:String x:Key="LockKeysStayDurationDescription">(default: 2000 ms)</System:String>
     <System:String x:Key="LockKeysBoldUITitle">Bold Symbol and Font</System:String>
     <System:String x:Key="LockKeysBoldUIDescription">Emphasizes the flyout symbol and font</System:String>
+    <System:String x:Key="LockKeysPositionTitle">Lock Keys Position</System:String>
     <System:String x:Key="LockKeysCursorUITitle">Preferred Target Display</System:String>
     <System:String x:Key="LockKeysCursorUIDescription" xml:space="preserve">Choose which monitor to display the flyout.</System:String>
     <System:String x:Key="DefaultLockLayoutPosition">Default (Flyout Target Display)</System:String>
@@ -248,6 +252,11 @@ You can help contribute translations on</System:String>
     <System:String x:Key="UpdateToastTitle">FluentFlyout has been updated!</System:String>
     <System:String x:Key="UpdateToastMessage">You are now on {0}.</System:String>
     <System:String x:Key="UpdateToastButton">View Updates</System:String>
+    <System:String x:Key="ChangelogWindowTitle">What’s new</System:String>
+    <System:String x:Key="ChangelogAllUpdatesTitle">All updates</System:String>
+    <System:String x:Key="ChangelogLoadFailedText">The changelog could not be loaded. Check your connection and try again.</System:String>
+    <System:String x:Key="ChangelogOpenOnlineButton">Open changelog online</System:String>
+    <System:String x:Key="ChangelogViewAllUpdatesButton">View all updates</System:String>
     <System:String x:Key="SearchSettings">Search settings</System:String>
     <System:String x:Key="UpdateAvailable">Update available</System:String>
     <System:String x:Key="UpToDate">Up to date</System:String>

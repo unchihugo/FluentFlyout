@@ -222,6 +222,12 @@ public partial class UserSettings : ObservableObject
     public partial bool LockKeysScrollEnabled { get; set; }
 
     /// <summary>
+    /// Lock keys flyout position on screen. 0 = Default (bottom center), 1-6 = same order as Position (0-5)
+    /// </summary>
+    [ObservableProperty]
+    public partial int LockKeysPosition { get; set; }
+
+    /// <summary>
     /// Lock keys flyout display duration (milliseconds)
     /// </summary>
 
@@ -307,6 +313,12 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial string LastKnownVersion { get; set; }
+
+    /// <summary>
+    /// Last app version whose changelog was successfully opened.
+    /// </summary>
+    [ObservableProperty]
+    public partial string LastViewedChangelogVersion { get; set; }
 
     /// <summary>
     /// Show seekbar if the player supports it
@@ -490,6 +502,12 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial int TaskbarWidgetControlsPosition { get; set; }
+
+    /// <summary>
+    /// Taskbar widget seekbar presentation. 0: Off, 1: Bottom line, 2: Cover progress.
+    /// </summary>
+    [ObservableProperty]
+    public partial int TaskbarWidgetSeekbarMode { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the taskbar widget should play animations.
@@ -801,6 +819,7 @@ public partial class UserSettings : ObservableObject
         LockKeysBoldUi = false;
         LockKeysMonitorPreference = 0;
         LastKnownVersion = string.Empty;
+        LastViewedChangelogVersion = string.Empty;
         SeekbarEnabled = false;
         PauseOtherSessionsEnabled = false;
         PinnedSessionId = string.Empty;
@@ -826,6 +845,7 @@ public partial class UserSettings : ObservableObject
         TaskbarWidgetShowMediaPlayerIcon = true;
         TaskbarWidgetControlsEnabled = false;
         TaskbarWidgetControlsPosition = 1;
+        TaskbarWidgetSeekbarMode = 0;
         TaskbarWidgetAnimated = true;
         TaskbarWidgetScrollingEnabled = false;
         TaskbarWidgetScrollVolumeMode = 1;
@@ -1030,6 +1050,12 @@ public partial class UserSettings : ObservableObject
         mainWindow.taskbarWindow?.Widget?.ReorderControls();
     }
 
+    partial void OnTaskbarWidgetSeekbarModeChanged(int oldValue, int newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        UpdateTaskbar();
+    }
+
     partial void OnTaskbarVisualizerPositionChanged(int oldValue, int newValue)
     {
         if (oldValue == newValue || _initializing) return;
@@ -1105,6 +1131,8 @@ public partial class UserSettings : ObservableObject
     {
         if (oldValue == newValue || _initializing) return;
         BitmapHelper.GetDominantColors(1);
+        MainWindow mainWindow = (MainWindow)Application.Current.MainWindow;
+        mainWindow.taskbarWindow?.Widget?.UpdateCoverProgressColor();
     }
 
     partial void OnAppFilteringEnabledChanged(bool oldValue, bool newValue)

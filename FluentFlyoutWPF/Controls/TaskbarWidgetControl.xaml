@@ -31,17 +31,20 @@
                     </Grid.RenderTransform>
                     <StackPanel Name="MainStackPanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Width="Auto" Margin="4,0,-100,0">
                         <Grid x:Name="SongImageBorder" Width="36" Height="36" Panel.ZIndex="2" >
-                            <Border x:Name="AlbumArtBorder" CornerRadius="5" ClipToBounds="True">
+                            <Border x:Name="AlbumArtBorder" Panel.ZIndex="2" CornerRadius="5" ClipToBounds="True">
                                 <Border.Background>
                                     <ImageBrush x:Name="SongImage" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
                                 </Border.Background>
+                                <Path x:Name="CoverProgressRing" Stroke="{DynamicResource MicaWPF.Brushes.SystemAccentColor}"
+                                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Fill="Transparent" Visibility="Collapsed" IsHitTestVisible="False" />
                             </Border>
-                            <ui:SymbolIcon Name="SongImagePlaceholder" Symbol="MusicNote220" FontSize="24" Filled="True" Foreground="{DynamicResource MicaWPF.Brushes.SystemAccentColorTertiary}" />
+                            <ui:SymbolIcon Name="SongImagePlaceholder" Panel.ZIndex="3" Symbol="MusicNote220" FontSize="24" Filled="True" Foreground="{DynamicResource MicaWPF.Brushes.SystemAccentColorTertiary}" />
                             <Image x:Name="MediaPlayerIconImage"
                                    Width="12" Height="12"
                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                    Stretch="Uniform"
-                                   Panel.ZIndex="3"
+                                   Panel.ZIndex="4"
                                    Visibility="Collapsed"
                                    RenderOptions.BitmapScalingMode="Fant">
                                 <Image.Clip>
@@ -89,10 +92,15 @@
                     </StackPanel>
                 </Grid>
             </Border>
+            <Grid x:Name="BottomProgressContainer" Height="2" VerticalAlignment="Bottom" Visibility="Collapsed" IsHitTestVisible="False">
+                <Border x:Name="BottomProgressTrack" Background="#30FFFFFF" />
+                <Border x:Name="BottomProgressFill" Width="0" HorizontalAlignment="Left"
+                        Background="{DynamicResource MicaWPF.Brushes.SystemAccentColor}" />
+            </Grid>
             <Grid.ContextMenu>
                 <ContextMenu Style="{StaticResource UiContextMenu}" Opened="TaskbarContextMenu_Opened">
-                    <ui:MenuItem x:Name="ContextMenuSessionSwitcher" Header="Switch sessions">
-                        <ui:MenuItem Header="{DynamicResource ContextMenuSessionSwitcher}" IsEnabled="False" />
+                    <ui:MenuItem x:Name="ContextMenuSessionSwitcher" Header="{DynamicResource ContextMenuSessionSwitcher}">
+                        <ui:MenuItem IsEnabled="False" />
                     </ui:MenuItem>
                     <ui:MenuItem x:Name="ContextMenuMediaPlayer" Header="{DynamicResource OpenMediaPlayerText}" Click="ContextMenuMediaPlayer_Click">
                         <ui:MenuItem.Icon>
