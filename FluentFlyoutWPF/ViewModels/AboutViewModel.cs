@@ -163,7 +163,7 @@ public partial class AboutViewModel : ObservableObject
         new LicenseInfo
         {
             Name = "unchihugo.WPF-UI",
-            Version = "4.4.2",
+            Version = "4.4.3",
             License = "MIT",
             Url = "https://github.com/unchihugo/wpfui"
         },
