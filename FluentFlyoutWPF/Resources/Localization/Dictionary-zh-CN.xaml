@@ -310,4 +310,5 @@
     <system:String x:Key="ChangelogViewAllUpdatesButton">查看所有更新</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeTitle">进度条显示模式</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">选择播放进度条显示在任务栏小组件上的何处</system:String>
+    <system:String x:Key="PositionDefault">默认</system:String>
 </ResourceDictionary>
