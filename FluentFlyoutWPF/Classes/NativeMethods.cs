@@ -264,6 +264,10 @@ public static partial class NativeMethods
     [LibraryImport("user32.dll", SetLastError = true)]
     internal static partial IntPtr GetParent(IntPtr hWnd);
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsWindow(IntPtr hWnd);
+
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
@@ -398,8 +402,14 @@ public static partial class NativeMethods
 
     #region kernel32.dll
 
+    internal const uint RESTART_NO_CRASH = 1;
+    internal const uint RESTART_NO_HANG = 2;
+
     [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial IntPtr GetModuleHandle(string lpModuleName);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "RegisterApplicationRestart", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial int RegisterApplicationRestart(string? pwzCommandLine, uint dwFlags);
 
     #endregion
 

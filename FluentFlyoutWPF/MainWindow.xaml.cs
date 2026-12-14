@@ -83,6 +83,8 @@ public partial class MainWindow : MicaWindow
     private bool _isCleaningUp;
 
     internal static volatile bool ExplorerRestarting = false;
+    internal static volatile bool DisplayChanging = false;
+    private int _taskbarRecreateVersion;
 
     private readonly FantCover _songCover;
 
@@ -521,7 +523,7 @@ public partial class MainWindow : MicaWindow
         return (left, top);
     }
 
-    public void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null, MicaWindow? aboveReference = null, bool reserveNativeVolumeOsdSpace = false)
+    public void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null, MicaWindow? aboveReference = null, bool reserveNativeVolumeOsdSpace = false, int? position = null)
     {
         if (window.Triggers[0] is not EventTrigger eventTriggers)
         {
@@ -578,7 +580,7 @@ public partial class MainWindow : MicaWindow
         // default behavior: position the flyout based on the user's settings
         else if (alwaysBottom == false)
         {
-            _position = SettingsManager.Current.Position;
+            _position = position ?? SettingsManager.Current.Position;
             if (_position == 0)
             {
                 window_left = workArea.Left + 16;
@@ -724,6 +726,7 @@ public partial class MainWindow : MicaWindow
         if (!mediaManager.IsStarted || activeSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            UpdateTaskbarPlaybackProgress();
             return;
         }
 
@@ -736,6 +739,36 @@ public partial class MainWindow : MicaWindow
         var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(activeSession.Id).Item2;
         BitmapHelper.GetDominantColors(1);
         taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon);
+        UpdateTaskbarPlaybackProgress(activeSession);
+    }
+
+    private void UpdateTaskbarPlaybackProgress(MediaSession? mediaSession = null)
+    {
+        var session = mediaSession ?? GetActiveMediaSession();
+        if (session?.ControlSession == null)
+        {
+            taskbarWindow?.UpdatePlaybackProgress(TimeSpan.Zero, TimeSpan.Zero, DateTimeOffset.Now, false);
+            return;
+        }
+
+        var timeline = session.ControlSession.GetTimelineProperties();
+        if (timeline == null)
+        {
+            taskbarWindow?.UpdatePlaybackProgress(TimeSpan.Zero, TimeSpan.Zero, DateTimeOffset.Now, false);
+            return;
+        }
+
+        TimeSpan duration = timeline.MaxSeekTime > timeline.StartTime
+            ? timeline.MaxSeekTime - timeline.StartTime
+            : timeline.EndTime - timeline.StartTime;
+        TimeSpan position = timeline.Position - timeline.StartTime;
+        var playbackInfo = session.ControlSession.GetPlaybackInfo();
+
+        taskbarWindow?.UpdatePlaybackProgress(
+            position,
+            duration,
+            timeline.LastUpdatedTime,
+            playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
     }
 
     public void reportBug(object? sender, EventArgs e)
@@ -790,6 +823,7 @@ public partial class MainWindow : MicaWindow
         if (focusedSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            UpdateTaskbarPlaybackProgress();
             return;
         }
 
@@ -803,6 +837,8 @@ public partial class MainWindow : MicaWindow
 
             taskbarWindow?.UpdateUi(tbSongInfo.Title, tbSongInfo.Artist, tbThumbnail, tbPlayback?.PlaybackStatus, tbPlayback?.Controls, mediaPlayerIcon);
         }
+
+        UpdateTaskbarPlaybackProgress(focusedSession);
 
         if (IsVisible)
         {
@@ -827,6 +863,7 @@ public partial class MainWindow : MicaWindow
         if (currentActiveSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
+            UpdateTaskbarPlaybackProgress();
             return;
         }
 
@@ -854,6 +891,7 @@ public partial class MainWindow : MicaWindow
         BitmapHelper.GetDominantColors(1);
 
         taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon);
+        UpdateTaskbarPlaybackProgress(currentActiveSession);
 
         pauseOtherMediaSessionsIfNeeded(mediaSession);
 
@@ -911,6 +949,8 @@ public partial class MainWindow : MicaWindow
     private void MediaManager_OnAnyTimelinePropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties timelineProperties)
     {
         if (GetActiveMediaSession() is not { } session || session.Id != mediaSession.Id) return;
+
+        UpdateTaskbarPlaybackProgress(session);
 
         if (_seekBarEnabled)
         {
@@ -987,28 +1027,34 @@ public partial class MainWindow : MicaWindow
             {
                 if (vkCode == 0x14 && SettingsManager.Current.LockKeysCapsEnabled) // Caps Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_CapsLock").ToString(), Keyboard.IsKeyToggled(Key.CapsLock));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_CapsLock").ToString(), Keyboard.IsKeyToggled(Key.CapsLock));
                 }
                 else if (vkCode == 0x90 && SettingsManager.Current.LockKeysNumEnabled) // Num Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_NumLock").ToString(), Keyboard.IsKeyToggled(Key.NumLock));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_NumLock").ToString(), Keyboard.IsKeyToggled(Key.NumLock));
                 }
                 else if (vkCode == 0x91 && SettingsManager.Current.LockKeysScrollEnabled) // Scroll Lock
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout(FindResource("LockWindow_ScrollLock").ToString(), Keyboard.IsKeyToggled(Key.Scroll));
+                    ShowLockFlyoutAfterHook(FindResource("LockWindow_ScrollLock").ToString(), Keyboard.IsKeyToggled(Key.Scroll));
                 }
                 else if (vkCode == 0x2D && SettingsManager.Current.LockKeysInsertEnabled) // Insert
                 {
-                    lockWindow ??= new LockWindow();
-                    lockWindow.ShowLockFlyout("Insert", Keyboard.IsKeyToggled(Key.Insert));
+                    ShowLockFlyoutAfterHook("Insert", Keyboard.IsKeyToggled(Key.Insert));
                 }
             }
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
     }
+
+    // Windows holds the key until the hook returns, and it can call the hook while WPF waits inside
+    // its pen and touch code. Creating a window then makes that code throw, so the Lock Keys window
+    // is created and shown after the hook returns. See App.OnDispatcherUnhandledException.
+    private void ShowLockFlyoutAfterHook(string? key, bool isOn) =>
+        Dispatcher.BeginInvoke(() =>
+        {
+            lockWindow ??= new LockWindow();
+            lockWindow.ShowLockFlyout(key, isOn);
+        });
 
     // show the media flyout with debounce
     private bool TryShowMediaFlyoutDebounced()
@@ -1697,6 +1743,14 @@ public partial class MainWindow : MicaWindow
             return;
         }
 
+        // Get the widget out of Explorer's taskbar right away: while Explorer rebuilds its taskbars,
+        // a child window (and UI Automation queries against it) can deadlock the taskbar.
+        if (!DisplayChanging)
+        {
+            DisplayChanging = true;
+            taskbarWindow?.DetachFromTaskbar();
+        }
+
         _pendingDisplayRefreshReason = reason;
         _displayRefreshTimer.Stop();
         _displayRefreshTimer.Start();
@@ -1731,6 +1785,7 @@ public partial class MainWindow : MicaWindow
         if (monitors.Count == 0)
         {
             Logger.Warn($"Display environment refresh skipped because no monitors were found ({reason})");
+            _ = RecreateTaskbarWindowAfterDelayAsync();
             return;
         }
 
@@ -1771,7 +1826,31 @@ public partial class MainWindow : MicaWindow
             volumeMixerWindow = new VolumeMixerWindow();
         }
 
-        RecreateTaskbarWindow();
+        // Give Explorer time to finish rebuilding its taskbars before re-attaching the widget.
+        _ = RecreateTaskbarWindowAfterDelayAsync();
+    }
+
+    private async Task RecreateTaskbarWindowAfterDelayAsync()
+    {
+        int version = ++_taskbarRecreateVersion;
+        try
+        {
+            await Task.Delay(2500);
+            while (ExplorerRestarting)
+                await Task.Delay(250);
+
+            // a newer display change owns the recreation
+            if (_isCleaningUp || version != _taskbarRecreateVersion)
+                return;
+
+            DisplayChanging = false;
+            RecreateTaskbarWindow();
+        }
+        catch (Exception ex)
+        {
+            DisplayChanging = false;
+            Logger.Error(ex, "Failed to recreate Taskbar Widget after display change");
+        }
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -2014,6 +2093,7 @@ public partial class MainWindow : MicaWindow
             {
                 try
                 {
+                    taskbarWindow.DetachFromTaskbar();
                     taskbarWindow.Close();
                 }
                 catch { }
