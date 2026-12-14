@@ -23,12 +23,12 @@
     <system:String x:Key="BackgroundBlurOption1" xml:space="preserve"> Nenhum</system:String>
     <system:String x:Key="BackgroundBlurTitle">Blur de fundo</system:String>
     <system:String x:Key="CompactLayoutTitle">Layout compacto</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> Esquerda Inferior</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> Inferior Central</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> Abaixo e à Direita</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> Superior esquerdo</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> Superior Central</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> Superior Direito</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">Inferior esquerdo</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">Inferior central</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">Inferior direito</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">Superior esquerdo</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">Superior central</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">Superior Direito</system:String>
     <system:String x:Key="MediaFlyoutDescription">Ao ouvir mídia, pressione qualquer tecla de mídia ou volume (reproduzir pausar, aumentar diminuir volume, etc.) no teclado para exibir o flyout. Exibe informações da mídia, junto com controles de reprodução e muito mais.</system:String>
     <system:String x:Key="TextBlockText2">Escolha entre um conjunto pré-definido de estilos modernos de desfoque de fundo</system:String>
     <system:String x:Key="BackgroundBlurOption2" xml:space="preserve"> Estilo 1 (Brilho de Capa)</system:String>
@@ -310,4 +310,10 @@ Nota: Como um projeto de código aberto, esses recursos também estão disponív
     <system:String x:Key="ChangelogViewAllUpdatesButton">Ver todas as atualizações</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Modo de exibição da barra de progresso</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Escolha onde o progresso da reprodução aparece no widget da barra de tarefas</system:String>
+    <system:String x:Key="PositionDefault">Padrão</system:String>
+    <system:String x:Key="ReviewPromptTitle">Está gostando do FluentFlyout?</system:String>
+    <system:String x:Key="ReviewPromptMessage">Obrigado por apoiar o FluentFlyout! Se estiver gostando do aplicativo, uma avaliação rápida na Microsoft Store ajuda muito.</system:String>
+    <system:String x:Key="ReviewPromptRate">Deixar uma avaliação</system:String>
+    <system:String x:Key="ReviewPromptLater">Agora não</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Posição das teclas de bloqueio</system:String>
 </ResourceDictionary>
