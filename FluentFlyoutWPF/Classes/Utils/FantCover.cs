@@ -4,6 +4,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace FluentFlyout.Classes.Utils;
 
@@ -17,7 +18,6 @@ internal sealed class FantCover
     private readonly FrameworkElement _frame;
     private readonly ImageBrush _brush;
     private readonly MatrixTransform _snap = new();
-    private Window? _window;
     private BitmapImage? _source;
 
     /// <param name="frame">The element whose bounds the brush fills. Its render transform is set to put it on whole pixels.</param>
@@ -28,18 +28,24 @@ internal sealed class FantCover
         _brush = brush;
         _frame.RenderTransform = _snap;
 
-        // after every layout pass, since the frame can move without changing size
-        _frame.LayoutUpdated += (_, _) => Apply();
+        // hooked here, since Loaded comes after the frame's first layout pass, and a tree without a window never gets Loaded
+        _frame.SizeChanged += Reapply;
         _frame.Loaded += (_, _) =>
         {
-            var window = Window.GetWindow(_frame);
-            if (window != _window)
+            // a change of size above the frame can move it too, since the taskbar widget scales its content to 0.9 around
+            // its vertical middle. Loaded comes again after a theme change, so each handler is removed before it's added
+            for (var element = VisualTreeHelper.GetParent(_frame); element != null; element = VisualTreeHelper.GetParent(element))
             {
-                if (_window != null)
-                    _window.DpiChanged -= Window_DpiChanged;
-                _window = window;
-                if (_window != null)
-                    _window.DpiChanged += Window_DpiChanged;
+                if (element is FrameworkElement above)
+                {
+                    above.SizeChanged -= Reapply;
+                    above.SizeChanged += Reapply;
+                }
+                if (element is Window window)
+                {
+                    window.DpiChanged -= Reapply;
+                    window.DpiChanged += Reapply;
+                }
             }
         };
     }
@@ -54,10 +60,18 @@ internal sealed class FantCover
         {
             _source = value;
             Apply();
+            // and again after layout, since the caller can move the frame in the same update, as the taskbar widget does
+            // when a cover replaces its music note
+            SnapAfterLayout();
         }
     }
 
-    private void Window_DpiChanged(object sender, DpiChangedEventArgs e) => Apply();
+    /// <summary>
+    /// Puts the frame on whole pixels again once layout has run, for a change that moves it without changing any size
+    /// </summary>
+    public void SnapAfterLayout() => _frame.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Loaded);
+
+    private void Reapply(object sender, RoutedEventArgs e) => Apply();
 
     private void Apply()
     {

@@ -138,6 +138,9 @@ public partial class TaskbarWidgetControl : UserControl
             MainStackPanel.Children.Add(ControlsStackPanel);
             ControlsStackPanel.Margin = new Thickness(8, 0, 0, 0);
         }
+
+        // moving the controls moves the cover without changing any size
+        _songCover.SnapAfterLayout();
     }
 
     public void SetVerticalMode(bool isVertical, bool isTaskbarOnLeft = true)
