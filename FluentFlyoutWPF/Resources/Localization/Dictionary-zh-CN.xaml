@@ -312,5 +312,8 @@
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">选择播放进度条显示在任务栏小组件上的何处</system:String>
     <system:String x:Key="PositionDefault">默认</system:String>
     <system:String x:Key="LockKeysPositionTitle">键盘锁定键浮窗位置</system:String>
-    <system:String x:Key="ReviewPromptLater">暂不</system:String>
+    <system:String x:Key="ReviewPromptLater">暂不评价</system:String>
+    <system:String x:Key="ReviewPromptRate">留下评价</system:String>
+    <system:String x:Key="ReviewPromptTitle">喜欢 FluentFlyout 吗？</system:String>
+    <system:String x:Key="ReviewPromptMessage">感谢你支持 FluentFlyout！如果你喜欢它，可以在 Microsoft Store 留下一个简短评价，这对我们帮助很大。</system:String>
 </ResourceDictionary>
