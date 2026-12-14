@@ -314,4 +314,6 @@
     <system:String x:Key="LockKeysPositionTitle">Положение Клавиш-переключателей</system:String>
     <system:String x:Key="ReviewPromptLater">Не сейчас</system:String>
     <system:String x:Key="ReviewPromptRate">Оставить отзыв</system:String>
+    <system:String x:Key="ReviewPromptTitle">Нравится FluentFlyout?</system:String>
+    <system:String x:Key="ReviewPromptMessage">Спасибо за поддержку FluentFlyout! Если вам нравится приложение, оставьте, пожалуйста, короткий отзыв в Microsoft Store — это очень поможет.</system:String>
 </ResourceDictionary>
