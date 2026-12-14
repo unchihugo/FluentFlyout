@@ -312,4 +312,5 @@
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">选择播放进度条显示在任务栏小组件上的何处</system:String>
     <system:String x:Key="PositionDefault">默认</system:String>
     <system:String x:Key="LockKeysPositionTitle">键盘锁定键浮窗位置</system:String>
+    <system:String x:Key="ReviewPromptLater">暂不</system:String>
 </ResourceDictionary>
