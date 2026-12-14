@@ -312,4 +312,6 @@
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Выберите, где отображается прогресс воспроизведения в виджете на панели задач</system:String>
     <system:String x:Key="PositionDefault">По умолчанию</system:String>
     <system:String x:Key="LockKeysPositionTitle">Положение Клавиш-переключателей</system:String>
+    <system:String x:Key="ReviewPromptLater">Не сейчас</system:String>
+    <system:String x:Key="ReviewPromptRate">Оставить отзыв</system:String>
 </ResourceDictionary>
