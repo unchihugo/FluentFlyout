@@ -15,12 +15,12 @@
     <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Daha ince ve daha az göze çarpan düzen
 tekrar, karıştırma ve oynatıcı bilgilerini gizler</system:String>
     <system:String x:Key="FlyoutPositionTitle">Açılır Pencere Pozisyonu</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> Sol Alt</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> Alt Orta</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> Sağ Alt</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> Sol Üst</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> Üst Orta</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> Sağ Üst</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">Sol Alt</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">Alt Orta</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">Sağ Alt</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">Sol Üst</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">Üst Orta</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">Sağ Üst</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Açılır Pencere Kalış Süresi</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(varsayılan: 3000 ms)</system:String>
     <system:String x:Key="MillisecondsUnit">ms</system:String>
@@ -301,4 +301,18 @@ Not: Açık kaynaklı bir proje olduğundan, bu özellikler GitHub'daki manuel y
     <system:String x:Key="RelatedSettingsTitle">İlgili ayarlar</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Klavye kısayolu</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Ses menüsünü açmak için kısayol tuşlarına basın.</system:String>
+    <system:String x:Key="PositionDefault">Varsayılan</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Medya Oynatıcı İkonunu Göster</system:String>
+    <system:String x:Key="ReviewPromptTitle">FluentFlyout'tan memnun musunuz?</system:String>
+    <system:String x:Key="ReviewPromptMessage">FluentFlyout'u desteklediğiniz için teşekkürler! Eğer uygulamadan memnunsanız, Microsoft Store'da kısa bir değerlendirme bırakmanız bize çok yardımcı olur.</system:String>
+    <system:String x:Key="ReviewPromptRate">Değerlendirme bırakın</system:String>
+    <system:String x:Key="ReviewPromptLater">Şimdi değil</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Tuşların Pozisyonlarını Kilitle</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Tüm güncellemeler</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Değişiklik günlüğü yüklenemedi. Bağlantınızı kontrol edin ve tekrar deneyin.</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Değişiklik günlüğünü çevrimiçi aç</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Tüm güncellemeleri görüntüle</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Medya oynatıcısının simgesini albüm görselinin sağ alt köşesinde göster</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Arama Çubuğu Görüntüleme Modu</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Görev çubuğu araç takımında oynatma ilerlemesinin nerede görüneceğini seçin</system:String>
 </ResourceDictionary>
