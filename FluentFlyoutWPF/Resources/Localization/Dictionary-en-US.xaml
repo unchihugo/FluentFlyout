@@ -119,6 +119,10 @@ Note: As an open-source project, these features are also available for free via 
     <System:String x:Key="PremiumGitHubMessage">Premium features are unlocked for GitHub/self-compiled versions</System:String>
     <System:String x:Key="UnlockPremiumButton">Unlock Premium</System:String>
     <System:String x:Key="PremiumPurchaseSuccess">Premium unlocked successfully!</System:String>
+    <System:String x:Key="ReviewPromptTitle">Enjoying FluentFlyout?</System:String>
+    <System:String x:Key="ReviewPromptMessage">Thank you for supporting FluentFlyout! If you're enjoying it, a quick review on the Microsoft Store helps a lot.</System:String>
+    <System:String x:Key="ReviewPromptRate">Leave a review</System:String>
+    <System:String x:Key="ReviewPromptLater">Not now</System:String>
     <System:String x:Key="PremiumPurchaseFailed">Purchase failed. Please try again.</System:String>
     <System:String x:Key="PremiumPurchaseCancelled">Purchase cancelled.</System:String>
     <System:String x:Key="UnlockFullExperienceText">Unlock the full FluentFlyout experience:</System:String>
