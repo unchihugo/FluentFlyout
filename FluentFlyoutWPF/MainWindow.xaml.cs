@@ -1331,6 +1331,10 @@ public partial class MainWindow : MicaWindow
 
             if (songInfo != null)
             {
+                bool songChanged = SongTitle.Text != songInfo.Title || SongArtist.Text != songInfo.Artist;
+                if (songChanged && IsVisible)
+                    SongChangeAnimation.Play(SongInfoStackPanel);
+
                 SongTitle.Text = songInfo.Title;
                 SongArtist.Text = songInfo.Artist;
                 var image = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
