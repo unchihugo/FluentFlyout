@@ -315,4 +315,5 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="ReviewPromptMessage">Grazie per supportare FluentFlyout! Se ti sta piacendo, lasciare una recensione sul Microsoft Store aiuta molto.</system:String>
     <system:String x:Key="ReviewPromptRate">Lascia una recensione</system:String>
     <system:String x:Key="ReviewPromptLater">Non ora</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Blocco posizione tasti</system:String>
 </ResourceDictionary>
