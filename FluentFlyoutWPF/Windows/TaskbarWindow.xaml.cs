@@ -902,6 +902,7 @@ on_error:
             if (_lastSelectedMonitor != SettingsManager.Current.TaskbarWidgetSelectedMonitor)
                 elementCache = null;
 
+            // if background query is still running, check again on the next update
             if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask))
             {
                 if (!pendingTask.IsCompleted)
@@ -910,17 +911,21 @@ on_error:
                 _pendingAutomationTasks.Remove(elementName);
                 var result = pendingTask.GetAwaiter().GetResult();
                 elementCache = result.Element;
-                if (elementCache == null || result.Bounds == Rect.Empty)
+                if (elementCache == null) // element most likely disabled or unavailable
+                    return (false, Rect.Empty);
+
+                if (result.Bounds == Rect.Empty) // element shown before but most likely disabled now
                 {
-                    elementCache = null;
+                    elementCache = null; // reset cache
                     return (false, Rect.Empty);
                 }
 
                 return (true, result.Bounds);
             }
 
+            // find element and its bounds in XAML
             var cachedElement = elementCache;
-            _pendingAutomationTasks[elementName] = Task.Run(() =>
+            var queryTask = Task.Run(() =>
             {
                 if (cachedElement == null)
                 {
@@ -934,6 +939,12 @@ on_error:
 
                 return (cachedElement, cachedElement.Current.BoundingRectangle);
             });
+            _pendingAutomationTasks[elementName] = queryTask;
+            _ = Task.Delay(5000).ContinueWith(_ =>
+            {
+                if (!queryTask.IsCompleted)
+                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
+            }, TaskScheduler.Default);
 
             return (false, Rect.Empty);
         }
@@ -946,7 +957,7 @@ on_error:
         catch (ElementNotAvailableException)
         {
             Logger.Warn("Taskbar XAML element not available, resetting cache: " + elementName);
-            elementCache = null;
+            elementCache = null; // element became stale, reset cache
             return (false, Rect.Empty);
         }
         catch (Exception ex)
