@@ -52,14 +52,8 @@ public partial class TaskbarWidgetControl : UserControl
     private string _cachedArtistText = string.Empty;
     private double _cachedTitleWidth = 0;
     private double _cachedArtistWidth = 0;
-    private double _cachedTitleContainerWidth = -1;
-    private double _cachedArtistContainerWidth = -1;
+    private double _cachedTextContainerWidth = -1;
     private readonly int _extraMarginForText = 6; // additional margin to avoid text clipping
-
-    private double _cachedTitleOpacityMaskWidth = -1;
-    private double _cachedArtistOpacityMaskWidth = -1;
-    private LinearGradientBrush? _cachedTitleOpacityMask;
-    private LinearGradientBrush? _cachedArtistOpacityMask;
 
     private string _actualTitle = string.Empty;
     private string _actualArtist = string.Empty;
@@ -80,11 +74,15 @@ public partial class TaskbarWidgetControl : UserControl
     private int _lastSeekbarMode = -1;
 
     private readonly FantCover _songCover;
+    private readonly TextMarquee _titleMarquee;
+    private readonly TextMarquee _artistMarquee;
 
     public TaskbarWidgetControl()
     {
         InitializeComponent();
         _songCover = new FantCover(SongImageContent, SongImage);
+        _titleMarquee = new TextMarquee(SongTitle, SongTitleContainer);
+        _artistMarquee = new TextMarquee(SongArtist, SongArtistContainer);
 
         // Apply Windows theme colors (independent of the app theme setting)
         ApplyWindowsTheme();
@@ -577,21 +575,14 @@ public partial class TaskbarWidgetControl : UserControl
             logicalWidth = Math.Min(logicalWidth, maxLogicalWidth);
         }
 
-        double newTitleContainerWidth = Math.Max(logicalWidth - coverImageMargin, 0);
-        double newArtistContainerWidth = Math.Max(logicalWidth - coverImageMargin, 0);
+        double newTextContainerWidth = Math.Max(logicalWidth - coverImageMargin, 0);
         bool widthChanged = false;
 
-        if (_cachedTitleContainerWidth != newTitleContainerWidth)
+        if (_cachedTextContainerWidth != newTextContainerWidth)
         {
-            SongTitleContainer.Width = newTitleContainerWidth;
-            _cachedTitleContainerWidth = newTitleContainerWidth;
-            widthChanged = true;
-        }
-
-        if (_cachedArtistContainerWidth != newArtistContainerWidth)
-        {
-            SongArtistContainer.Width = newArtistContainerWidth;
-            _cachedArtistContainerWidth = newArtistContainerWidth;
+            SongTitleContainer.Width = newTextContainerWidth;
+            SongArtistContainer.Width = newTextContainerWidth;
+            _cachedTextContainerWidth = newTextContainerWidth;
             widthChanged = true;
         }
 
@@ -618,154 +609,12 @@ public partial class TaskbarWidgetControl : UserControl
 
     public void UpdateMarquees()
     {
-        double titleAvailableWidth = double.IsNaN(SongTitleContainer.Width) ? 0 : SongTitleContainer.Width;
-        double artistAvailableWidth = double.IsNaN(SongArtistContainer.Width) ? 0 : SongArtistContainer.Width;
-
-        bool isScrollingEnabled = SettingsManager.Current.TaskbarWidgetScrollingEnabled;
-
-        UpdateMarquee(SongTitle, SongTitleContainer, _cachedTitleWidth, titleAvailableWidth, isScrollingEnabled);
-        UpdateMarquee(SongArtist, SongArtistContainer, _cachedArtistWidth, artistAvailableWidth, isScrollingEnabled);
-    }
-
-    private void UpdateMarquee(System.Windows.Controls.TextBlock textBlock, Canvas container, double textWidth, double availableWidth, bool isEnabled)
-    {
-        if (textBlock.RenderTransform as TranslateTransform is not { } transform) return;
-
+        bool isEnabled = SettingsManager.Current.TaskbarWidgetScrollingEnabled;
         int speed = SettingsManager.Current.TaskbarWidgetScrollingTextSpeed;
         bool loopForever = SettingsManager.Current.TaskbarWidgetScrollingTextLoopForever;
-        bool isTitle = textBlock == SongTitle;
-        double containerWidth = container.Width;
 
-        // references moved outside so they may be called in the else block later
-        ref double cachedMaskWidth = ref (isTitle ? ref _cachedTitleOpacityMaskWidth : ref _cachedArtistOpacityMaskWidth);
-        ref LinearGradientBrush? cachedMask = ref (isTitle ? ref _cachedTitleOpacityMask : ref _cachedArtistOpacityMask);
-
-        if (isEnabled && textWidth > availableWidth && containerWidth > 0 && !double.IsNaN(containerWidth))
-        {
-            textBlock.Width = double.NaN;
-            textBlock.TextTrimming = TextTrimming.None;
-
-            string origText = isTitle ? _actualTitle : _actualArtist;
-
-            if (cachedMask == null || Math.Abs(containerWidth - cachedMaskWidth) > 0.5)
-            {
-                // 12.0 is the width in pixels of the gradient fade on the left and right hand edges of the 
-                // text container.
-                double fadeFraction = 12.0 / containerWidth;
-                if (fadeFraction > 0.5) fadeFraction = 0.5;
-
-                cachedMask = new LinearGradientBrush
-                {
-                    StartPoint = new Point(0, 0),
-                    EndPoint = new Point(containerWidth, 0),
-                    MappingMode = BrushMappingMode.Absolute
-                };
-
-                cachedMask.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.0));
-                cachedMask.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), fadeFraction));
-                cachedMask.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), 1.0 - fadeFraction));
-                cachedMask.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0));
-                cachedMaskWidth = containerWidth;
-            }
-
-            container.OpacityMask = cachedMask;
-
-            if (loopForever)
-            {
-                // continuous looping should have the fades constantly active (as its infinite)
-                cachedMask.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, null);
-                cachedMask.GradientStops[3].BeginAnimation(GradientStop.ColorProperty, null);
-                cachedMask.GradientStops[0].Color = Color.FromArgb(0, 255, 255, 255);
-                cachedMask.GradientStops[3].Color = Color.FromArgb(0, 255, 255, 255);
-
-                // \u00A0 are non-breaking spaces, which prevents WPF from collapsing and/or trimming
-                // them
-                string spacer = "\u00A0\u00A0\u00A0\u00A0\u00A0";
-                textBlock.Text = origText + spacer + origText;
-
-                double spacerWidth = StringWidth.GetStringWidth(spacer, 400);
-                double scrollDistance = textWidth + spacerWidth;
-
-                double durationToScroll = scrollDistance / speed;
-                var animation = new DoubleAnimation
-                {
-                    From = 0,
-                    To = -scrollDistance,
-                    Duration = TimeSpan.FromSeconds(durationToScroll),
-                    RepeatBehavior = RepeatBehavior.Forever
-                };
-
-                transform.BeginAnimation(TranslateTransform.XProperty, animation);
-            }
-            else
-            {
-                // Adding 10 pixels gives extra padding so the text scrolls past the container's edge before
-                // resetting or reversing; this prevents abrupt cutoffs
-                double scrollDistance = textWidth - containerWidth + 10;
-                textBlock.Text = origText;
-
-                double durationSeconds = scrollDistance / speed;
-                double pauseDuration = 2.0; // wait 2 seconds at the start and end of the scroll
-                double tWaitStart = pauseDuration;
-                double tScrollEnd = tWaitStart + durationSeconds;
-                double tWaitEnd = tScrollEnd + pauseDuration;
-                double tScrollBackEnd = tWaitEnd + durationSeconds;
-                double tTotalCycle = tScrollBackEnd + pauseDuration;
-
-                var animation = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-                animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-                animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tWaitStart))));
-                animation.KeyFrames.Add(new LinearDoubleKeyFrame(-scrollDistance, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tScrollEnd))));
-                animation.KeyFrames.Add(new LinearDoubleKeyFrame(-scrollDistance, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tWaitEnd))));
-                animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tScrollBackEnd))));
-                animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tTotalCycle))));
-
-                // sync fades with the "ping pong" movement
-                Color transparentWhite = Color.FromArgb(0, 255, 255, 255);
-                Color solidWhite = Color.FromArgb(255, 255, 255, 255);
-
-                // 300 ms is the capped duration for the fade transition; we clamp it so that the fade animation
-                // doesn't overlap with the scroll animation on certain shorter texts
-                TimeSpan fadeTime = TimeSpan.FromMilliseconds(Math.Min(300, durationSeconds * 1000 / 2.0));
-
-                var leftColorAnim = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-                leftColorAnim.KeyFrames.Add(new DiscreteColorKeyFrame(solidWhite, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-                leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(solidWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tWaitStart))));
-                leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(transparentWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tWaitStart) + fadeTime)));
-                leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(transparentWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tScrollBackEnd) - fadeTime)));
-                leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(solidWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tScrollBackEnd))));
-                leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(solidWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tTotalCycle))));
-
-                var rightColorAnim = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-                rightColorAnim.KeyFrames.Add(new DiscreteColorKeyFrame(transparentWhite, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-                rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(transparentWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tScrollEnd) - fadeTime)));
-                rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(solidWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tScrollEnd))));
-                rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(solidWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tWaitEnd))));
-                rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(transparentWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tWaitEnd) + fadeTime)));
-                rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(transparentWhite, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(tTotalCycle))));
-
-                cachedMask.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, leftColorAnim);
-                cachedMask.GradientStops[3].BeginAnimation(GradientStop.ColorProperty, rightColorAnim);
-
-                transform.BeginAnimation(TranslateTransform.XProperty, animation);
-            }
-        }
-        else
-        {
-            if (cachedMask != null)
-            {
-                // Prevent memory leaks and/or unwanted behavior by clearing the color animations when the mask is hidden
-                cachedMask.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, null);
-                cachedMask.GradientStops[3].BeginAnimation(GradientStop.ColorProperty, null);
-            }
-
-            transform.BeginAnimation(TranslateTransform.XProperty, null);
-            transform.X = 0;
-            textBlock.Text = isTitle ? _actualTitle : _actualArtist;
-            textBlock.Width = containerWidth;
-            textBlock.TextTrimming = TextTrimming.CharacterEllipsis;
-            container.OpacityMask = null;
-        }
+        _titleMarquee.Update(_actualTitle, SongTitleContainer.Width, isEnabled, speed, loopForever, _cachedTitleWidth);
+        _artistMarquee.Update(_actualArtist, SongArtistContainer.Width, isEnabled, speed, loopForever, _cachedArtistWidth);
     }
 
     public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
