@@ -45,7 +45,7 @@ public partial class TaskbarWindow : Window
     private bool _isClosing;
     private static readonly TimeSpan NormalUpdateInterval = TimeSpan.FromMilliseconds(1500); // slow auto-update for display changes
     private static readonly TimeSpan RetryUpdateInterval = TimeSpan.FromMilliseconds(400);
-    private readonly Dictionary<string, Task> _pendingAutomationTasks = [];
+    private readonly Dictionary<string, Task<(AutomationElement? Element, Rect Bounds)>> _pendingAutomationTasks = [];
 
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
@@ -902,71 +902,51 @@ on_error:
             if (_lastSelectedMonitor != SettingsManager.Current.TaskbarWidgetSelectedMonitor)
                 elementCache = null;
 
-            // find widget in XAML
-            if (elementCache == null)
+            // if background query is still running, check again on the next update
+            if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask))
             {
-                if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
+                if (!pendingTask.IsCompleted)
                     return (false, Rect.Empty);
 
-                AutomationElement? found = null;
-                var findTask = Task.Run(() =>
-                {
-                    var root = AutomationElement.FromHandle(taskbarHandle);
-                    found = root.FindFirst(TreeScope.Descendants,
-                        new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
-                });
-                _pendingAutomationTasks[elementName] = findTask;
-
-                if (!findTask.Wait(1000))
-                {
-                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
+                _pendingAutomationTasks.Remove(elementName);
+                var result = pendingTask.GetAwaiter().GetResult();
+                elementCache = result.Element;
+                if (elementCache == null) // element most likely disabled or unavailable
                     return (false, Rect.Empty);
-                }
 
-                // Propagate any exception from the background thread
-                findTask.GetAwaiter().GetResult();
-                elementCache = found;
-            }
-
-            if (elementCache == null) // widget most likely disabled
-                return (false, Rect.Empty);
-
-            try
-            {
-                if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
-                {
-                    elementCache = null;
-                    return (false, Rect.Empty);
-                }
-
-                var cachedElement = elementCache;
-                var boundsTask = Task.Run(() => cachedElement.Current.BoundingRectangle);
-                _pendingAutomationTasks[elementName] = boundsTask;
-
-                if (!boundsTask.Wait(500))
-                {
-                    Logger.Warn("Timeout getting bounds for taskbar XAML element: " + elementName);
-                    elementCache = null;
-                    return (false, Rect.Empty);
-                }
-
-                Rect elementRect = boundsTask.GetAwaiter().GetResult();
-
-                if (elementRect == Rect.Empty) // widget shown before but most likely disabled now
+                if (result.Bounds == Rect.Empty) // element shown before but most likely disabled now
                 {
                     elementCache = null; // reset cache
                     return (false, Rect.Empty);
                 }
 
-                return (true, elementRect);
+                return (true, result.Bounds);
             }
-            catch (ElementNotAvailableException)
+
+            // find element and its bounds in XAML
+            var cachedElement = elementCache;
+            var queryTask = Task.Run(() =>
             {
-                // element became stale, reset cache
-                Logger.Warn("Taskbar XAML element became stale, resetting cache: " + elementName);
-                elementCache = null;
-                return (false, Rect.Empty);
-            }
+                if (cachedElement == null)
+                {
+                    var root = AutomationElement.FromHandle(taskbarHandle);
+                    cachedElement = root.FindFirst(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
+
+                    if (cachedElement == null)
+                        return ((AutomationElement?)null, Rect.Empty);
+                }
+
+                return (cachedElement, cachedElement.Current.BoundingRectangle);
+            });
+            _pendingAutomationTasks[elementName] = queryTask;
+            _ = Task.Delay(5000).ContinueWith(_ =>
+            {
+                if (!queryTask.IsCompleted)
+                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
+            }, TaskScheduler.Default);
+
+            return (false, Rect.Empty);
         }
         catch (COMException ex)
         {
@@ -977,7 +957,7 @@ on_error:
         catch (ElementNotAvailableException)
         {
             Logger.Warn("Taskbar XAML element not available, resetting cache: " + elementName);
-            elementCache = null;
+            elementCache = null; // element became stale, reset cache
             return (false, Rect.Empty);
         }
         catch (Exception ex)
