@@ -635,6 +635,7 @@ public partial class TaskbarWidgetControl : UserControl
                 MediaPlayerIconImage.Source = null;
                 MediaPlayerIconImage.Visibility = Visibility.Collapsed;
                 UpdateAlbumArtCutoutMask(false);
+                SongImagePlaceholder.SetResourceReference(ForegroundProperty, "MicaWPF.Brushes.SystemAccentColorTertiary");
 
                 if (SettingsManager.Current.TaskbarWidgetHideCompletely)
                 {
