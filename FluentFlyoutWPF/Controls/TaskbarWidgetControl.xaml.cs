@@ -80,7 +80,7 @@ public partial class TaskbarWidgetControl : UserControl
     public TaskbarWidgetControl()
     {
         InitializeComponent();
-        _songCover = new FantCover(SongImageBorder, SongImage, _scale);
+        _songCover = new FantCover(SongImageContent, SongImage);
         _titleMarquee = new TextMarquee(SongTitle, SongTitleContainer);
         _artistMarquee = new TextMarquee(SongArtist, SongArtistContainer);
 
@@ -136,6 +136,9 @@ public partial class TaskbarWidgetControl : UserControl
             MainStackPanel.Children.Add(ControlsStackPanel);
             ControlsStackPanel.Margin = new Thickness(8, 0, 0, 0);
         }
+
+        // moving the controls moves the cover without changing any size
+        _songCover.SnapAfterLayout();
     }
 
     public void SetVerticalMode(bool isVertical, bool isTaskbarOnLeft = true)
@@ -632,6 +635,7 @@ public partial class TaskbarWidgetControl : UserControl
                 MediaPlayerIconImage.Source = null;
                 MediaPlayerIconImage.Visibility = Visibility.Collapsed;
                 UpdateAlbumArtCutoutMask(false);
+                SongImagePlaceholder.SetResourceReference(ForegroundProperty, "MicaWPF.Brushes.SystemAccentColorTertiary");
 
                 if (SettingsManager.Current.TaskbarWidgetHideCompletely)
                 {
