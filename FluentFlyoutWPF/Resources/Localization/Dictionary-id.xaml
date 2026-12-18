@@ -310,4 +310,10 @@ Anda dapat membantu berkontribusi dalam menerjemahkan di</system:String>
     <system:String x:Key="ChangelogLoadFailedText">Log perubahan tidak bisa dimuat. Periksa koneksi internetmu dan coba lagi.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Buka log perubahan daring</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Tampilkan semua pembaruan</system:String>
+    <system:String x:Key="PositionDefault">Bawaan</system:String>
+    <system:String x:Key="ReviewPromptTitle">Suka FluentFlyout?</system:String>
+    <system:String x:Key="ReviewPromptMessage">Terima kasih sudah mendukung FluentFlyout! Jika kamu menyukainya, beri ulasan singkar di Microsoft Store, ini sangat membantu.</system:String>
+    <system:String x:Key="ReviewPromptRate">Tinggalkan ulasan</system:String>
+    <system:String x:Key="ReviewPromptLater">Tidak sekarang</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Kunci Posisi Key</system:String>
 </ResourceDictionary>
