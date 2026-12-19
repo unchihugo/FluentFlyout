@@ -1792,7 +1792,6 @@ public partial class MainWindow : MicaWindow
             Logger.Debug($"Display environment refresh skipped because the display configuration did not change ({reason})");
             return;
         }
-        _lastDisplaySignature = signature;
 
         Logger.Info($"Refreshing window DPI and placement after display change ({reason}); monitors={monitors.Count}");
 
@@ -1831,7 +1830,10 @@ public partial class MainWindow : MicaWindow
             volumeMixerWindow = new VolumeMixerWindow();
         }
 
-        RecreateTaskbarWindow();
+        // Remember the configuration only once it has been applied, so a failed refresh is retried
+        // on the next WM_DISPLAYCHANGE instead of being skipped as a duplicate.
+        if (RecreateTaskbarWindow())
+            _lastDisplaySignature = signature;
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -2064,7 +2066,7 @@ public partial class MainWindow : MicaWindow
         UpdateTaskbar();
     }
 
-    public void RecreateTaskbarWindow()
+    public bool RecreateTaskbarWindow()
     {
         try
         {
@@ -2085,10 +2087,12 @@ public partial class MainWindow : MicaWindow
             UpdateTaskbar();
 
             Logger.Info("Taskbar Widget window recreated successfully");
+            return true;
         }
         catch (Exception ex)
         {
             Logger.Error(ex, "Failed to recreate Taskbar Widget window");
+            return false;
         }
     }
 
