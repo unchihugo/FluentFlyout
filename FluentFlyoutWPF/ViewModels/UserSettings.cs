@@ -278,6 +278,12 @@ public partial class UserSettings : ObservableObject
     public partial bool MediaFlyoutVolumeKeysExcluded { get; set; }
 
     /// <summary>
+    /// Use the keyboard hook to activate media and volume flyouts
+    /// </summary>
+    [ObservableProperty]
+    public partial bool MediaVolumeFlyoutKeyboardHookEnabled { get; set; }
+
+    /// <summary>
     /// Use symbol-style tray icon
     /// </summary>
     [ObservableProperty]
@@ -825,6 +831,7 @@ public partial class UserSettings : ObservableObject
         MediaFlyoutEnabled = true;
         MediaFlyoutAlwaysDisplay = false;
         MediaFlyoutVolumeKeysExcluded = false;
+        MediaVolumeFlyoutKeyboardHookEnabled = false;
         NIconSymbol = false;
         NIconHide = false;
         DisableIfFullscreen = true;
