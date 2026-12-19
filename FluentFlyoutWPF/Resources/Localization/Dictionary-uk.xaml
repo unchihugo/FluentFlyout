@@ -202,7 +202,7 @@
     <system:String x:Key="DisableOnFullscreenDescription">Запобігає згортанню DirectX-ігор у режимі повного екрана при появі спливаючих вікон</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Налаштування ефекту прозорості на акрилових спливаючих вікнах (за замовчуванням: 175)</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Непрозорість акрилового розмиття</system:String>
-    <system:String x:Key="HomeUpdateDescription">Що нового</system:String>
+    <system:String x:Key="HomeUpdateDescription">Дізнайтеся, що нового</system:String>
     <system:String x:Key="TrayIconSectionTitle">Піктограма в треї</system:String>
     <system:String x:Key="SystemConfigure">Налаштувати</system:String>
     <system:String x:Key="AboutTitle">Про застосунок</system:String>
@@ -301,4 +301,13 @@
     <system:String x:Key="RelatedSettingsTitle">Пов’язані налаштування</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Сполучення клавіш</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Натисніть сполучення клавіш, щоб відкрити спливаюче меню гучності.</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Показати піктограму медіаплеєра</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Відображає піктограму медіаплеєра в правому нижньому куті обкладинки альбому</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Режим відображення смуги прокрутки</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Виберіть, де на віджеті панелі завдань буде відображатися прогрес відтворення</system:String>
+    <system:String x:Key="ChangelogWindowTitle">Що нового</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Всі оновлення</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Не вдалося завантажити список змін. Перевірте з’єднання та спробуйте ще раз.</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Відкрити журнал змін онлайн</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Переглянути всі оновлення</system:String>
 </ResourceDictionary>
