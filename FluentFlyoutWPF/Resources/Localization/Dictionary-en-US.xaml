@@ -285,7 +285,7 @@ You can help contribute translations on</System:String>
     <System:String x:Key="FailedToImportSettings">Failed to import settings. Check the logs for details.</System:String>
     <System:String x:Key="AdvancedSettingsTitle">Advanced Settings</System:String>
     <System:String x:Key="KeyboardHookFlyoutActivationTitle">Activate flyouts with keyboard hook</System:String>
-    <System:String x:Key="KeyboardHookFlyoutActivationDescription">Try this if your Media or Volume Flyout doesn't appear when using keyboard controls.</System:String>
+    <System:String x:Key="KeyboardHookFlyoutActivationDescription">Uses a keyboard hook to help detect media and volume keys. Try turning it off if it causes issues.</System:String>
     <System:String x:Key="LegacyTaskbarWidthTitle">Legacy Taskbar Width System</System:String>
     <System:String x:Key="LegacyTaskbarWidthDescription">Use the legacy Taskbar width system for Taskbar Widgets</System:String>
     <System:String x:Key="TaskbarWidgetScrollingTextTitle">Scrolling Text</System:String>

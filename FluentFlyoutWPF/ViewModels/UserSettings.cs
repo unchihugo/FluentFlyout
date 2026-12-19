@@ -831,7 +831,7 @@ public partial class UserSettings : ObservableObject
         MediaFlyoutEnabled = true;
         MediaFlyoutAlwaysDisplay = false;
         MediaFlyoutVolumeKeysExcluded = false;
-        MediaVolumeFlyoutKeyboardHookEnabled = false;
+        MediaVolumeFlyoutKeyboardHookEnabled = true;
         NIconSymbol = false;
         NIconHide = false;
         DisableIfFullscreen = true;
