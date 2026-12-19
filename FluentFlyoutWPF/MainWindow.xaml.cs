@@ -1019,7 +1019,30 @@ public partial class MainWindow : MicaWindow
                 }
             }
 
-            // Don't check media/volume: WndProc() already handles media and volume keys, so it's redundant and can cause triggers even on rebound keys.
+            if (SettingsManager.Current.MediaVolumeFlyoutKeyboardHookEnabled)
+            {
+                bool mediaKeysPressed = vkCode == VK_MEDIA_PLAY_PAUSE
+                    || vkCode == VK_MEDIA_NEXT_TRACK
+                    || vkCode == VK_MEDIA_PREV_TRACK
+                    || vkCode == VK_MEDIA_STOP;
+                bool volumeKeysPressed = vkCode == VK_VOLUME_MUTE
+                    || vkCode == VK_VOLUME_DOWN
+                    || vkCode == VK_VOLUME_UP;
+
+                if (mediaKeysPressed || volumeKeysPressed)
+                {
+                    bool result = false;
+                    if (mediaKeysPressed || (!SettingsManager.Current.MediaFlyoutVolumeKeysExcluded && volumeKeysPressed))
+                        result = TryShowMediaFlyoutDebounced();
+
+                    ShowVolumeFlyout();
+
+                    if (!result)
+                    {
+                        return CallNextHookEx(_hookId, nCode, wParam, lParam);
+                    }
+                }
+            }
 
             if (SettingsManager.Current.LockKeysEnabled
                 && !FullscreenDetector.IsFullscreenApplicationRunning()
