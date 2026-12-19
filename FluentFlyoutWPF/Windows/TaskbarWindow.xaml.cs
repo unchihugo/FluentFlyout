@@ -50,6 +50,23 @@ public partial class TaskbarWindow : Window
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
 
+    // Floating mode: used when there is no visible Explorer taskbar to live in, for example
+    // when a replacement shell (such as the rustyfiles Dock) runs instead of Explorer and the
+    // only Shell_TrayWnd left is a hidden placeholder. The widget is then a top-level,
+    // topmost window laid over the replacement bar, in the free space between its islands.
+    private bool _floating;
+    private const int FloatingIslandGap = 12;
+    private const string RustyfilesDockBackdropClass = "rustyfiles.DockBackdropLayered";
+    private const int WS_EX_TOOLWINDOW = 0x00000080;
+    private const int WS_EX_APPWINDOW = 0x00040000;
+
+    [DllImport("user32.dll", EntryPoint = "IsWindowVisible")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowShown(IntPtr hWnd);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")]
+    private static extern uint GetWindowProcessId(IntPtr hWnd, out uint processId);
+
     public TaskbarWindow()
     {
         // Initialize WPF text services before the widget is parented to Explorer's taskbar.
@@ -251,15 +268,25 @@ public partial class TaskbarWindow : Window
             IntPtr taskbarHandle = GetSelectedTaskbarHandle(out bool isMainTaskbarSelected);
             ResetTaskbarCachesIfHandleChanged(taskbarHandle);
 
-            // This prevents the window from trying to float above the taskbar as a separate entity
-            int style = GetWindowLong(taskbarWindowHandle, GWL_STYLE);
-            style = (style & ~WS_POPUP) | WS_CHILD;
-            SetWindowLong(taskbarWindowHandle, GWL_STYLE, style);
-
-            if (!ParentToTaskbar(taskbarWindowHandle, taskbarHandle)) // if this window is created faster than the Taskbar is loaded, then taskbarHandle will be NULL.
+            if (IsReplacedTaskbar(taskbarHandle))
             {
-                ShowWindow(taskbarWindowHandle, 0 /*SW_HIDE*/);
-                return;
+                // A replacement shell left only a hidden placeholder taskbar: float over its bar instead
+                EnterFloatingMode(taskbarWindowHandle);
+            }
+            else
+            {
+                LeaveFloatingMode();
+
+                // This prevents the window from trying to float above the taskbar as a separate entity
+                int style = GetWindowLong(taskbarWindowHandle, GWL_STYLE);
+                style = (style & ~WS_POPUP) | WS_CHILD;
+                SetWindowLong(taskbarWindowHandle, GWL_STYLE, style);
+
+                if (!ParentToTaskbar(taskbarWindowHandle, taskbarHandle)) // if this window is created faster than the Taskbar is loaded, then taskbarHandle will be NULL.
+                {
+                    ShowWindow(taskbarWindowHandle, 0 /*SW_HIDE*/);
+                    return;
+                }
             }
 
             CalculateAndSetPosition(taskbarHandle, taskbarWindowHandle, isMainTaskbarSelected);
@@ -398,8 +425,14 @@ on_error:
 
             // If the Taskbar was not found during initialization or another taskbar was selected,
             // then we need to set the Taskbar as the Parent here.
-            if (GetParent(interop.Handle) != taskbarHandle)
+            // A replacement shell may leave only a hidden placeholder taskbar: the widget then floats over its bar.
+            if (IsReplacedTaskbar(taskbarHandle))
             {
+                EnterFloatingMode(interop.Handle);
+            }
+            else if (GetParent(interop.Handle) != taskbarHandle || _floating)
+            {
+                LeaveFloatingMode();
                 EnsureTaskbarChildStyle(interop.Handle);
                 if (ParentToTaskbar(interop.Handle, taskbarHandle))
                 {
@@ -446,6 +479,236 @@ on_error:
         _pendingAutomationTasks.Clear();
     }
 
+    /// <summary>
+    /// True when Shell_TrayWnd exists but is not a taskbar the widget can live in (hidden, or a tiny
+    /// placeholder): a replacement shell such as the rustyfiles Dock runs instead of Explorer's taskbar.
+    /// The state must last a few seconds, so a taskbar Explorer is briefly rebuilding is not mistaken for one.
+    /// </summary>
+    private bool IsReplacedTaskbar(IntPtr taskbarHandle)
+    {
+        bool replaced = false;
+        if (taskbarHandle != IntPtr.Zero && IsWindow(taskbarHandle))
+        {
+            if (!IsWindowShown(taskbarHandle) || !GetWindowRect(taskbarHandle, out RECT r))
+            {
+                replaced = true;
+            }
+            else
+            {
+                int width = r.Right - r.Left;
+                int height = r.Bottom - r.Top;
+                replaced = Math.Max(width, height) < 100 || Math.Min(width, height) < 8;
+            }
+        }
+
+        if (!replaced)
+        {
+            _replacedTaskbarSince = null;
+            return false;
+        }
+
+        if (_floating)
+            return true;
+
+        _replacedTaskbarSince ??= DateTime.UtcNow;
+        return DateTime.UtcNow - _replacedTaskbarSince.Value >= ReplacedTaskbarDelay;
+    }
+
+    private DateTime? _replacedTaskbarSince;
+    private static readonly TimeSpan ReplacedTaskbarDelay = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Turns the widget into a topmost top-level window, to be laid over a replacement bar.
+    /// </summary>
+    private void EnterFloatingMode(IntPtr windowHandle)
+    {
+        if (windowHandle == IntPtr.Zero || !IsWindow(windowHandle))
+            return;
+
+        int style = GetWindowLong(windowHandle, GWL_STYLE);
+        if ((style & WS_CHILD) != 0)
+        {
+            // Clear WS_CHILD and set WS_POPUP after leaving the parent (as SetParent's documentation asks)
+            SetParent(windowHandle, IntPtr.Zero);
+            SetWindowLong(windowHandle, GWL_STYLE, (style & ~WS_CHILD) | WS_POPUP);
+        }
+
+        // Keep the floating widget out of task switchers and the replacement bar's list of apps
+        int exStyle = GetWindowLong(windowHandle, GWL_EXSTYLE);
+        int newExStyle = (exStyle | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW;
+        if (newExStyle != exStyle)
+            SetWindowLong(windowHandle, GWL_EXSTYLE, newExStyle);
+
+        if (!_floating)
+        {
+            Logger.Info("Explorer's taskbar is hidden or replaced: the Taskbar Widget floats over the bar");
+            _floating = true;
+        }
+    }
+
+    /// <summary>
+    /// Back to Explorer's taskbar: the caller parents the widget to it again.
+    /// </summary>
+    private void LeaveFloatingMode()
+    {
+        if (!_floating)
+            return;
+
+        Logger.Info("Explorer's taskbar is back: the Taskbar Widget is attached to it again");
+        _floating = false;
+    }
+
+    /// <summary>
+    /// Finds the bar to float over on the selected monitor: the rustyfiles Dock if it is there,
+    /// otherwise the space the bar reserves at the edge of the work area. Also records the free
+    /// spans between the bar's islands, for <see cref="GetFloatingPrimaryPos"/>.
+    /// </summary>
+    private bool TryGetFloatingBar(out RECT bar, out double dpiScale)
+    {
+        var monitor = MonitorUtil.GetSelectedMonitor(SettingsManager.Current.TaskbarWidgetSelectedMonitor);
+        Rect m = monitor.monitorArea;
+        Rect w = monitor.workArea;
+        dpiScale = (monitor.dpiX > 0 ? monitor.dpiX : 96) / 96.0;
+
+        RECT found = default;
+        IntPtr backdrop = IntPtr.Zero;
+        uint dockPid = 0;
+        StringBuilder className = new(256);
+
+        // 1. The rustyfiles Dock: its backdrop window spans the whole bar
+        EnumWindows((wnd, _) =>
+        {
+            if (!IsWindowShown(wnd))
+                return true;
+
+            GetClassName(wnd, className, className.Capacity);
+            if (className.ToString() != RustyfilesDockBackdropClass || !GetWindowRect(wnd, out RECT r))
+                return true;
+
+            var center = new Point((r.Left + r.Right) / 2.0, (r.Top + r.Bottom) / 2.0);
+            if (!m.Contains(center))
+                return true;
+
+            found = r;
+            backdrop = wnd;
+            GetWindowProcessId(wnd, out dockPid);
+            return false; // stop
+        }, IntPtr.Zero);
+
+        if (backdrop == IntPtr.Zero)
+        {
+            // 2. Whatever bar reserves space at an edge of the work area
+            if (w.Bottom < m.Bottom)
+                found = new RECT { Left = (int)m.Left, Top = (int)w.Bottom, Right = (int)m.Right, Bottom = (int)m.Bottom };
+            else if (w.Top > m.Top)
+                found = new RECT { Left = (int)m.Left, Top = (int)m.Top, Right = (int)m.Right, Bottom = (int)w.Top };
+            else if (w.Left > m.Left)
+                found = new RECT { Left = (int)m.Left, Top = (int)m.Top, Right = (int)w.Left, Bottom = (int)m.Bottom };
+            else if (w.Right < m.Right)
+                found = new RECT { Left = (int)w.Right, Top = (int)m.Top, Right = (int)m.Right, Bottom = (int)m.Bottom };
+            else
+            {
+                // Nothing reserved: the taskbar is hidden with no bar in its place (or an auto-hiding one),
+                // and there is nowhere to put the widget without covering other windows.
+                bar = default;
+                return false;
+            }
+        }
+
+        bar = found;
+        int barWidth = bar.Right - bar.Left;
+        int barHeight = bar.Bottom - bar.Top;
+        if (barWidth <= 0 || barHeight <= 0)
+            return false;
+
+        bool isVertical = barHeight > barWidth;
+        int barStart = isVertical ? bar.Top : bar.Left;
+        int barLength = isVertical ? barHeight : barWidth;
+        int barCross = isVertical ? barWidth : barHeight;
+
+        // The bar's islands: the Dock's other visible windows lying on the bar
+        var islands = new List<(int Start, int End)>();
+        if (dockPid != 0)
+        {
+            RECT barRect = bar;
+            EnumWindows((wnd, _) =>
+            {
+                if (wnd == backdrop || !IsWindowShown(wnd))
+                    return true;
+
+                GetWindowProcessId(wnd, out uint pid);
+                if (pid != dockPid || !GetWindowRect(wnd, out RECT r))
+                    return true;
+
+                int rw = r.Right - r.Left;
+                int rh = r.Bottom - r.Top;
+                if (rw <= 8 || rh <= 8)
+                    return true; // corner patches
+
+                bool onBar = isVertical
+                    ? r.Left < barRect.Right && r.Right > barRect.Left && rw <= barCross * 2 && rh < barLength * 0.95
+                    : r.Top < barRect.Bottom && r.Bottom > barRect.Top && rh <= barCross * 2 && rw < barLength * 0.95;
+
+                if (onBar)
+                    islands.Add(isVertical ? (r.Top - barStart, r.Bottom - barStart) : (r.Left - barStart, r.Right - barStart));
+
+                return true;
+            }, IntPtr.Zero);
+        }
+
+        // Free spans between the islands
+        var gaps = new List<(int Start, int End)>();
+        int cursor = 0;
+        foreach (var island in islands.OrderBy(i => i.Start))
+        {
+            if (island.Start > cursor)
+                gaps.Add((cursor, island.Start));
+            cursor = Math.Max(cursor, island.End);
+        }
+        if (cursor < barLength)
+            gaps.Add((cursor, barLength));
+
+        _floatingGaps = gaps;
+        return true;
+    }
+
+    private List<(int Start, int End)> _floatingGaps = [];
+
+    /// <summary>
+    /// Where the widget starts along a replacement bar: in the first free span that fits it
+    /// (position "left"), the last one ("right"), or centred in the largest one ("center").
+    /// </summary>
+    private int GetFloatingPrimaryPos(int physicalWidth, double dpiScale)
+    {
+        bool visualizer = SettingsManager.Current.TaskbarVisualizerEnabled;
+        int visualizerSpan = visualizer ? (int)(TaskbarVisualizer.Width * dpiScale) + 4 : 0;
+        bool visualizerBefore = visualizer && SettingsManager.Current.TaskbarVisualizerPosition == 0;
+        int content = physicalWidth + visualizerSpan;
+
+        if (_floatingGaps.Count == 0)
+            return FloatingIslandGap + (visualizerBefore ? visualizerSpan : 0);
+
+        var fitting = _floatingGaps.Where(g => g.End - g.Start >= content + 2 * FloatingIslandGap).ToList();
+        var candidates = fitting.Count > 0 ? fitting : _floatingGaps;
+
+        int contentStart;
+        switch (SettingsManager.Current.TaskbarWidgetPosition)
+        {
+            case 0:
+                contentStart = candidates[0].Start + FloatingIslandGap;
+                break;
+            case 2:
+                contentStart = candidates[^1].End - FloatingIslandGap - content;
+                break;
+            default:
+                var largest = candidates.MaxBy(g => g.End - g.Start);
+                contentStart = largest.Start + (largest.End - largest.Start - content) / 2;
+                break;
+        }
+
+        return contentStart + (visualizerBefore ? visualizerSpan : 0);
+    }
+
     private void CalculateAndSetPosition(IntPtr taskbarHandle, IntPtr taskbarWindowHandle, bool isMainTaskbarSelected)
     {
         // Prevent overlapping updates - if a previous update is still running
@@ -456,16 +719,32 @@ on_error:
 
         try
         {
+            double dpiScale;
+            RECT taskbarRect;
+
+            if (_floating)
+            {
+                // No Explorer taskbar: use the replacement bar's band on the selected monitor.
+                // Without a bar to sit on, stay hidden rather than cover other windows.
+                if (!IsWindow(taskbarWindowHandle))
+                    return;
+
+                if (!TryGetFloatingBar(out taskbarRect, out dpiScale))
+                {
+                    ShowWindow(taskbarWindowHandle, 0 /*SW_HIDE*/);
+                    return;
+                }
+            }
+            else
+            {
             // get DPI scaling
-            double dpiScale = GetDpiForWindow(taskbarHandle) / 96.0;
+            dpiScale = GetDpiForWindow(taskbarHandle) / 96.0;
 
             // Guard against invalid DPI (e.g. during explorer restart when handle is stale)
             if (dpiScale <= 0 || !IsWindow(taskbarHandle) || !IsWindow(taskbarWindowHandle))
                 return;
 
             // Get Taskbar dimensions
-            RECT taskbarRect;
-
             if (!SettingsManager.Current.LegacyTaskbarWidthEnabled)
             {
                 // first, try to find the Taskbar.TaskbarFrame element in the XAML
@@ -492,6 +771,7 @@ on_error:
                 // legacy method - GetWindowRect on the entire taskbar, which includes invisible margins on some Windows configurations
                 GetWindowRect(taskbarHandle, out taskbarRect);
             }
+            }
 
             int taskbarHeight = taskbarRect.Bottom - taskbarRect.Top;
             int taskbarWidth = taskbarRect.Right - taskbarRect.Left;
@@ -508,6 +788,42 @@ on_error:
 
             // Following SetWindowPos will set the position relative to the parent window,
             // so those coordinates need to be converted.
+            if (_floating)
+            {
+                // Top-level window: screen coordinates, and above the replacement bar (itself topmost).
+                // As a top-level window it can be minimized (e.g. by "show desktop"): bring it back,
+                // without activating it, and hide it again if auto-hide wants it hidden.
+                if (IsIconic(taskbarWindowHandle))
+                {
+                    ShowWindow(taskbarWindowHandle, 4 /*SW_SHOWNOACTIVATE*/);
+                    if (Visibility != Visibility.Visible)
+                        ShowWindow(taskbarWindowHandle, 0 /*SW_HIDE*/);
+                }
+
+                // A top-level WPF window gets its size back from WPF's own Width/Height on the next
+                // layout pass (a child window does not), which would crop the widget: tell WPF too.
+                double floatingWidth = containerWidth / dpiScale;
+                double floatingHeight = containerHeight / dpiScale;
+                if (Math.Abs(Width - floatingWidth) > 0.5 || Math.Abs(Height - floatingHeight) > 0.5)
+                {
+                    Width = floatingWidth;
+                    Height = floatingHeight;
+                }
+                if (Math.Abs(Left - taskbarRect.Left / dpiScale) > 0.5 || Math.Abs(Top - taskbarRect.Top / dpiScale) > 0.5)
+                {
+                    Left = taskbarRect.Left / dpiScale;
+                    Top = taskbarRect.Top / dpiScale;
+                }
+
+                // Only show it if WPF has it visible, so auto-hide keeps working.
+                uint showFlag = Visibility == Visibility.Visible ? SWP_SHOWWINDOW : 0;
+                SetWindowPos(taskbarWindowHandle, HWND_TOPMOST,
+                         taskbarRect.Left, taskbarRect.Top,
+                         containerWidth, containerHeight,
+                         SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS | showFlag);
+            }
+            else
+            {
             POINT containerPos = new() { X = taskbarRect.Left, Y = taskbarRect.Top };
             ScreenToClient(taskbarHandle, ref containerPos);
 
@@ -520,6 +836,7 @@ on_error:
                      containerPos.X, containerPos.Y,
                      containerWidth, containerHeight,
                      SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS | SWP_SHOWWINDOW);
+            }
             var wRect = PositionWidget(taskbarHandle, taskbarRect, dpiScale, isMainTaskbarSelected, isVertical);
             var vRect = PositionVisualizer(taskbarHandle, taskbarRect, dpiScale, isMainTaskbarSelected, isVertical);
 
@@ -576,7 +893,13 @@ on_error:
         // Primary axis position (calculated per-case below)
         int primaryPos = 0;
 
-        switch (SettingsManager.Current.TaskbarWidgetPosition)
+        if (_floating)
+        {
+            // Replacement bar: place the widget in the free space between its islands
+            // instead of relative to Explorer's Widgets button and tray.
+            primaryPos = GetFloatingPrimaryPos(physicalWidth, dpiScale);
+        }
+        else switch (SettingsManager.Current.TaskbarWidgetPosition)
         {
             case 0: // near start (left for horizontal, top for vertical)
                 primaryPos = 20;
@@ -721,7 +1044,10 @@ on_error:
                 break;
         }
 
-        primaryPos += SettingsManager.Current.TaskbarWidgetManualPadding;
+        // The manual padding is tuned for Explorer's taskbar; on a replacement bar it would push
+        // the widget out of its free space and over an island.
+        if (!_floating)
+            primaryPos += SettingsManager.Current.TaskbarWidgetManualPadding;
 
         // Set widget position within canvas
         // primaryPos → left (horizontal) or top (vertical); crossPos → top (horizontal) or left (vertical)
