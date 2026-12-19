@@ -84,6 +84,8 @@ public partial class MainWindow : MicaWindow
     private bool _isCleaningUp;
 
     internal static volatile bool ExplorerRestarting = false;
+    internal static volatile bool DisplayChanging = false;
+    private int _taskbarRecreateVersion;
 
     private readonly FantCover _songCover;
 
@@ -523,7 +525,7 @@ public partial class MainWindow : MicaWindow
         return (left, top);
     }
 
-    public void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null, MicaWindow? aboveReference = null, bool reserveNativeVolumeOsdSpace = false)
+    public void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null, MicaWindow? aboveReference = null, bool reserveNativeVolumeOsdSpace = false, int? position = null)
     {
         if (window.Triggers[0] is not EventTrigger eventTriggers)
         {
@@ -580,7 +582,7 @@ public partial class MainWindow : MicaWindow
         // default behavior: position the flyout based on the user's settings
         else if (alwaysBottom == false)
         {
-            _position = SettingsManager.Current.Position;
+            _position = position ?? SettingsManager.Current.Position;
             if (_position == 0)
             {
                 window_left = workArea.Left + 16;
@@ -1743,6 +1745,24 @@ public partial class MainWindow : MicaWindow
             return;
         }
 
+        // Exclusive fullscreen games broadcast WM_DISPLAYCHANGE every time they lose or regain focus,
+        // even though the desktop mode is the same. Detaching and recreating the Taskbar Widget for those
+        // can leave the taskbar unclickable (#701), so ignore them unless the display configuration changed.
+        if (reason == "WM_DISPLAYCHANGE" && !DisplayChanging
+            && GetDisplaySignature(MonitorUtil.GetMonitors()) == _lastDisplaySignature)
+        {
+            Logger.Debug($"Display environment refresh skipped because the display configuration did not change ({reason})");
+            return;
+        }
+
+        // Get the widget out of Explorer's taskbar right away: while Explorer rebuilds its taskbars,
+        // a child window (and UI Automation queries against it) can deadlock the taskbar.
+        if (!DisplayChanging)
+        {
+            DisplayChanging = true;
+            taskbarWindow?.DetachFromTaskbar();
+        }
+
         _pendingDisplayRefreshReason = reason;
         _displayRefreshTimer.Stop();
         _displayRefreshTimer.Start();
@@ -1780,16 +1800,7 @@ public partial class MainWindow : MicaWindow
         if (monitors.Count == 0)
         {
             Logger.Warn($"Display environment refresh skipped because no monitors were found ({reason})");
-            return;
-        }
-
-        // Exclusive fullscreen games broadcast WM_DISPLAYCHANGE every time they lose or regain focus,
-        // even though the desktop mode is the same. Recreating the Taskbar Widget for those can leave
-        // the taskbar unclickable (#701), so only refresh when the display configuration really changed.
-        string signature = GetDisplaySignature(monitors);
-        if (reason == "WM_DISPLAYCHANGE" && signature == _lastDisplaySignature)
-        {
-            Logger.Debug($"Display environment refresh skipped because the display configuration did not change ({reason})");
+            _ = RecreateTaskbarWindowAfterDelayAsync();
             return;
         }
 
@@ -1830,10 +1841,35 @@ public partial class MainWindow : MicaWindow
             volumeMixerWindow = new VolumeMixerWindow();
         }
 
-        // Remember the configuration only once it has been applied, so a failed refresh is retried
-        // on the next WM_DISPLAYCHANGE instead of being skipped as a duplicate.
-        if (RecreateTaskbarWindow())
-            _lastDisplaySignature = signature;
+        // Give Explorer time to finish rebuilding its taskbars before re-attaching the widget.
+        _ = RecreateTaskbarWindowAfterDelayAsync();
+    }
+
+    private async Task RecreateTaskbarWindowAfterDelayAsync()
+    {
+        int version = ++_taskbarRecreateVersion;
+        try
+        {
+            await Task.Delay(2500);
+            while (ExplorerRestarting)
+                await Task.Delay(250);
+
+            // a newer display change owns the recreation
+            if (_isCleaningUp || version != _taskbarRecreateVersion)
+                return;
+
+            DisplayChanging = false;
+
+            // Remember the configuration only once the widget has been rebuilt for it, so a failed
+            // refresh is retried on the next WM_DISPLAYCHANGE instead of being skipped as a duplicate.
+            if (RecreateTaskbarWindow())
+                _lastDisplaySignature = GetDisplaySignature(MonitorUtil.GetMonitors());
+        }
+        catch (Exception ex)
+        {
+            DisplayChanging = false;
+            Logger.Error(ex, "Failed to recreate Taskbar Widget after display change");
+        }
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -2076,6 +2112,7 @@ public partial class MainWindow : MicaWindow
             {
                 try
                 {
+                    taskbarWindow.DetachFromTaskbar();
                     taskbarWindow.Close();
                 }
                 catch { }

@@ -10,6 +10,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -42,13 +43,26 @@ public partial class TaskbarWindow : Window
     private IntPtr _lastTaskbarHandle;
     private bool _positionUpdateInProgress;
     private bool _isClosing;
-    private readonly Dictionary<string, Task> _pendingAutomationTasks = [];
+    private static readonly TimeSpan NormalUpdateInterval = TimeSpan.FromMilliseconds(1500); // slow auto-update for display changes
+    private static readonly TimeSpan RetryUpdateInterval = TimeSpan.FromMilliseconds(400);
+    private readonly Dictionary<string, Task<(AutomationElement? Element, Rect Bounds)>> _pendingAutomationTasks = [];
 
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
 
     public TaskbarWindow()
     {
+        // Initialize WPF text services before the widget is parented to Explorer's taskbar.
+        // Otherwise opening its first context menu can enter TSF while the taskbar is handling input.
+        try
+        {
+            _ = InputMethod.Current.HandwritingState;
+        }
+        catch (COMException ex)
+        {
+            Logger.Warn(ex, "Failed to initialize text services before creating the taskbar widget");
+        }
+
         WindowHelper.SetNoActivate(this);
         InitializeComponent();
         WindowHelper.SetTopmost(this);
@@ -57,7 +71,7 @@ public partial class TaskbarWindow : Window
         DataContext = SettingsManager.Current;
 
         _timer = new DispatcherTimer();
-        _timer.Interval = TimeSpan.FromMilliseconds(1500); // slow auto-update for display changes
+        _timer.Interval = NormalUpdateInterval;
         _timer.Tick += (s, e) => UpdatePosition();
         _timer.Start();
 
@@ -69,6 +83,22 @@ public partial class TaskbarWindow : Window
         base.OnSourceInitialized(e);
         HwndSource source = (HwndSource)PresentationSource.FromDependencyObject(this);
         source.AddHook(WindowProc);
+
+        // Don't wait for Loaded (it may be delayed after display changes): parent the widget to the taskbar right away.
+        EnsureTaskbarChildStyle(source.Handle);
+    }
+
+    private static bool ParentToTaskbar(IntPtr windowHandle, IntPtr taskbarHandle)
+    {
+        IntPtr previous = SetParent(windowHandle, taskbarHandle);
+        return previous != IntPtr.Zero || GetParent(windowHandle) == taskbarHandle;
+    }
+
+    private static void EnsureTaskbarChildStyle(IntPtr handle)
+    {
+        int style = GetWindowLong(handle, GWL_STYLE);
+        if ((style & WS_CHILD) == 0)
+            SetWindowLong(handle, GWL_STYLE, (style & ~WS_POPUP) | WS_CHILD);
     }
 
     private IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -226,7 +256,11 @@ public partial class TaskbarWindow : Window
             style = (style & ~WS_POPUP) | WS_CHILD;
             SetWindowLong(taskbarWindowHandle, GWL_STYLE, style);
 
-            SetParent(taskbarWindowHandle, taskbarHandle); // if this window is created faster than the Taskbar is loaded, then taskbarHandle will be NULL.
+            if (!ParentToTaskbar(taskbarWindowHandle, taskbarHandle)) // if this window is created faster than the Taskbar is loaded, then taskbarHandle will be NULL.
+            {
+                ShowWindow(taskbarWindowHandle, 0 /*SW_HIDE*/);
+                return;
+            }
 
             CalculateAndSetPosition(taskbarHandle, taskbarWindowHandle, isMainTaskbarSelected);
         }
@@ -236,8 +270,35 @@ public partial class TaskbarWindow : Window
         }
     }
 
+    /// <summary>
+    /// Hides the widget and detaches it from the Explorer taskbar so closing it never
+    /// runs against a taskbar window that is being destroyed or rebuilt.
+    /// </summary>
+    internal void DetachFromTaskbar()
+    {
+        _isClosing = true;
+        _timer.Stop();
+
+        try
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero || !IsWindow(handle))
+                return;
+
+            ShowWindow(handle, 0 /*SW_HIDE*/);
+            Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to hide Taskbar Widget before display change");
+        }
+    }
+
     private void UpdateWindowRegion(IntPtr windowHandle, params Rect[] rects)
     {
+        if (!IsWindow(windowHandle))
+            return;
+
         IntPtr rgn = CreateRectRgn(0, 0, 0, 0);
         foreach (var r in rects)
         {
@@ -292,11 +353,8 @@ on_error:
 
     private void UpdatePosition()
     {
-        if (_isClosing || MainWindow.ExplorerRestarting)
-        {
-            // Explorer is restarting -- do NOTHING
+        if (_isClosing || MainWindow.ExplorerRestarting || MainWindow.DisplayChanging)
             return;
-        }
 
         // Check premium status before allowing widget to be displayed
         if (!SettingsManager.Current.TaskbarWidgetEnabled || !SettingsManager.Current.IsPremiumUnlocked)
@@ -306,6 +364,11 @@ on_error:
         {
             var interop = new WindowInteropHelper(this);
             IntPtr taskbarHandle = GetSelectedTaskbarHandle(out bool isMainTaskbarSelected);
+
+            // The taskbar is being rebuilt after a display change; touching it now can freeze Explorer.
+            if (taskbarHandle == IntPtr.Zero || !IsWindow(taskbarHandle))
+                return;
+
             ResetTaskbarCachesIfHandleChanged(taskbarHandle);
 
             if (interop.Handle == IntPtr.Zero)
@@ -337,13 +400,29 @@ on_error:
             // then we need to set the Taskbar as the Parent here.
             if (GetParent(interop.Handle) != taskbarHandle)
             {
-                SetParent(interop.Handle, taskbarHandle);
+                EnsureTaskbarChildStyle(interop.Handle);
+                if (ParentToTaskbar(interop.Handle, taskbarHandle))
+                {
+                    _timer.Interval = NormalUpdateInterval;
+                }
+                else
+                {
+                    // Explorer rejects the re-parenting (error 87) for several seconds after a display change.
+                    // Recreating the window doesn't help and only restarts the wait, so retry quickly with this one.
+                    _timer.Interval = RetryUpdateInterval;
+                    // don't leave an unparented widget visible at the screen's top-left
+                    ShowWindow(interop.Handle, 0);
+                    return;
+                }
             }
 
             if (taskbarHandle != IntPtr.Zero && interop.Handle != IntPtr.Zero)
             {
                 Dispatcher.BeginInvoke(() =>
                 {
+                    if (_isClosing || !IsWindow(taskbarHandle) || !IsWindow(interop.Handle))
+                        return;
+
                     CalculateAndSetPosition(taskbarHandle, interop.Handle, isMainTaskbarSelected);
                 }, DispatcherPriority.Background);
             }
@@ -381,7 +460,7 @@ on_error:
             double dpiScale = GetDpiForWindow(taskbarHandle) / 96.0;
 
             // Guard against invalid DPI (e.g. during explorer restart when handle is stale)
-            if (dpiScale <= 0)
+            if (dpiScale <= 0 || !IsWindow(taskbarHandle) || !IsWindow(taskbarWindowHandle))
                 return;
 
             // Get Taskbar dimensions
@@ -823,71 +902,51 @@ on_error:
             if (_lastSelectedMonitor != SettingsManager.Current.TaskbarWidgetSelectedMonitor)
                 elementCache = null;
 
-            // find widget in XAML
-            if (elementCache == null)
+            // if background query is still running, check again on the next update
+            if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask))
             {
-                if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
+                if (!pendingTask.IsCompleted)
                     return (false, Rect.Empty);
 
-                AutomationElement? found = null;
-                var findTask = Task.Run(() =>
-                {
-                    var root = AutomationElement.FromHandle(taskbarHandle);
-                    found = root.FindFirst(TreeScope.Descendants,
-                        new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
-                });
-                _pendingAutomationTasks[elementName] = findTask;
-
-                if (!findTask.Wait(1000))
-                {
-                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
+                _pendingAutomationTasks.Remove(elementName);
+                var result = pendingTask.GetAwaiter().GetResult();
+                elementCache = result.Element;
+                if (elementCache == null) // element most likely disabled or unavailable
                     return (false, Rect.Empty);
-                }
 
-                // Propagate any exception from the background thread
-                findTask.GetAwaiter().GetResult();
-                elementCache = found;
-            }
-
-            if (elementCache == null) // widget most likely disabled
-                return (false, Rect.Empty);
-
-            try
-            {
-                if (_pendingAutomationTasks.TryGetValue(elementName, out var pendingTask) && !pendingTask.IsCompleted)
-                {
-                    elementCache = null;
-                    return (false, Rect.Empty);
-                }
-
-                var cachedElement = elementCache;
-                var boundsTask = Task.Run(() => cachedElement.Current.BoundingRectangle);
-                _pendingAutomationTasks[elementName] = boundsTask;
-
-                if (!boundsTask.Wait(500))
-                {
-                    Logger.Warn("Timeout getting bounds for taskbar XAML element: " + elementName);
-                    elementCache = null;
-                    return (false, Rect.Empty);
-                }
-
-                Rect elementRect = boundsTask.GetAwaiter().GetResult();
-
-                if (elementRect == Rect.Empty) // widget shown before but most likely disabled now
+                if (result.Bounds == Rect.Empty) // element shown before but most likely disabled now
                 {
                     elementCache = null; // reset cache
                     return (false, Rect.Empty);
                 }
 
-                return (true, elementRect);
+                return (true, result.Bounds);
             }
-            catch (ElementNotAvailableException)
+
+            // find element and its bounds in XAML
+            var cachedElement = elementCache;
+            var queryTask = Task.Run(() =>
             {
-                // element became stale, reset cache
-                Logger.Warn("Taskbar XAML element became stale, resetting cache: " + elementName);
-                elementCache = null;
-                return (false, Rect.Empty);
-            }
+                if (cachedElement == null)
+                {
+                    var root = AutomationElement.FromHandle(taskbarHandle);
+                    cachedElement = root.FindFirst(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.AutomationIdProperty, elementName));
+
+                    if (cachedElement == null)
+                        return ((AutomationElement?)null, Rect.Empty);
+                }
+
+                return (cachedElement, cachedElement.Current.BoundingRectangle);
+            });
+            _pendingAutomationTasks[elementName] = queryTask;
+            _ = Task.Delay(5000).ContinueWith(_ =>
+            {
+                if (!queryTask.IsCompleted)
+                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
+            }, TaskScheduler.Default);
+
+            return (false, Rect.Empty);
         }
         catch (COMException ex)
         {
@@ -898,7 +957,7 @@ on_error:
         catch (ElementNotAvailableException)
         {
             Logger.Warn("Taskbar XAML element not available, resetting cache: " + elementName);
-            elementCache = null;
+            elementCache = null; // element became stale, reset cache
             return (false, Rect.Empty);
         }
         catch (Exception ex)
