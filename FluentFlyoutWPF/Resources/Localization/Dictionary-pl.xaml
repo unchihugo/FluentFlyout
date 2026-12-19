@@ -308,4 +308,14 @@ Możesz pomóc w tworzeniu tłumaczeń na stronie</system:String>
     <system:String x:Key="ChangelogLoadFailedText">Nie udało się wczytać listy zmian. Sprawdź swoje połączenie z internetem i spróbuj ponownie.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Otwórz listę zmian online</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Przeglądaj wszystkie aktualizacje</system:String>
+    <system:String x:Key="PositionDefault">Domyślnie</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Styl Wyświetlania Paska Postępu</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Wybierz w jakim miejscu ma wyświetlać się pasek postępu na widżecie paska zadań</system:String>
+    <system:String x:Key="ReviewPromptTitle">Podoba ci się FluentFlyout?</system:String>
+    <system:String x:Key="ReviewPromptMessage">Dzięki za wsparcie FluentFlyout! Jeżeli aplikacja ci się podoba, szybka opinia na Microsoft Store wiele pomaga.</system:String>
+    <system:String x:Key="ReviewPromptRate">Pozostaw recenzję</system:String>
+    <system:String x:Key="ReviewPromptLater">Nie teraz</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Pozycja Klawiszy Blokady</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">Aktywuj panele z przechwytu klawiatury</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">Używa przechwytu klawiatury aby wykryć przyciski mediów. Spróbuj wyłączyć jeśli ta opcja sprawia problemy.</system:String>
 </ResourceDictionary>
