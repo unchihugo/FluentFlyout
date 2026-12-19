@@ -301,4 +301,11 @@ Du kannst helfen, die App zu übersetzen auf</system:String>
     <system:String x:Key="RelatedSettingsTitle">Zugehörige Einstellungen</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Tastenkombination</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Drücken Sie Tastenkombinationen, um das Lautstärke-Overlay anzuzeigen.</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Zeige Media-Player-Symbol</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Zeige das Symbol des Media Players unten rechts auf dem Cover</system:String>
+    <system:String x:Key="ChangelogWindowTitle">Neuigkeiten</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Alle Updates</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Das Änderungsprotokoll konnte nicht geladen werden. Überprüfe deine Verbindung und versuche es erneut.</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Änderungsprotokoll online öffnen</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Alle Updates anzeigen</system:String>
 </ResourceDictionary>

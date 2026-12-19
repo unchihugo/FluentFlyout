@@ -16,11 +16,11 @@
     <system:String x:Key="CompactLayoutDescription" xml:space="preserve">布局更简洁、干扰更少
 将会隐藏重复与随机播放按钮，以及播放器信息</system:String>
     <system:String x:Key="FlyoutPositionTitle">浮窗位置</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> 底部居中</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> 右下角</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> 左上角</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> 顶部居中</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> 右上角</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">底部居中</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">右下角</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">左上角</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">顶部居中</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">右上角</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">浮窗停留时间</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">（默认：3000 毫秒）</system:String>
     <system:String x:Key="MillisecondsUnit">毫秒</system:String>
@@ -28,7 +28,7 @@
     <system:String x:Key="CenterTitleArtistTitle">居中显示标题和艺术家</system:String>
     <system:String x:Key="CenterTitleArtistDescription">居中对齐文本，而非靠左对齐</system:String>
     <system:String x:Key="RepeatButtonTitle">循环按钮*</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> 左下角</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">左下角</system:String>
     <system:String x:Key="ShowMediaPlayerNameTitle">显示播放器名称</system:String>
     <system:String x:Key="RepeatButtonDescription">可选择循环播放或单曲循环，会增大浮窗宽度</system:String>
     <system:String x:Key="ShuffleButtonTitle">随机播放按钮*</system:String>
@@ -308,4 +308,12 @@
     <system:String x:Key="ChangelogLoadFailedText">无法加载更新日志。请检查您的网络连接并重试。</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">在浏览器中打开更新日志</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">查看所有更新</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">进度条显示模式</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">选择播放进度条显示在任务栏小组件上的何处</system:String>
+    <system:String x:Key="PositionDefault">默认</system:String>
+    <system:String x:Key="LockKeysPositionTitle">键盘锁定键浮窗位置</system:String>
+    <system:String x:Key="ReviewPromptLater">暂不评价</system:String>
+    <system:String x:Key="ReviewPromptRate">留下评价</system:String>
+    <system:String x:Key="ReviewPromptTitle">喜欢 FluentFlyout 吗？</system:String>
+    <system:String x:Key="ReviewPromptMessage">感谢你支持 FluentFlyout！如果你喜欢它，可以在 Microsoft Store 留下一个简短评价，这对我们帮助很大。</system:String>
 </ResourceDictionary>

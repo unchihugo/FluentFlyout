@@ -301,4 +301,19 @@ Anda dapat membantu berkontribusi dalam menerjemahkan di</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Pintasan Papan Ketik</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Pencet pintasan key untuk menampilkan Volume Flyout.</system:String>
     <system:String x:Key="OpenMediaPlayerText">Buka pemutar media</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Tampilkan Ikon Pemutar Media</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Tampilkan ikon pemutar media di kanan bawah sampul album</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Mode Tampilan Bilah geser</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Pilih dimana kemajuan pemutaran muncul di widget bilah tugas</system:String>
+    <system:String x:Key="ChangelogWindowTitle">Apa yang baru</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Semua pembaruan</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Log perubahan tidak bisa dimuat. Periksa koneksi internetmu dan coba lagi.</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Buka log perubahan daring</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Tampilkan semua pembaruan</system:String>
+    <system:String x:Key="PositionDefault">Bawaan</system:String>
+    <system:String x:Key="ReviewPromptTitle">Suka FluentFlyout?</system:String>
+    <system:String x:Key="ReviewPromptMessage">Terima kasih sudah mendukung FluentFlyout! Jika kamu menyukainya, beri ulasan singkar di Microsoft Store, ini sangat membantu.</system:String>
+    <system:String x:Key="ReviewPromptRate">Tinggalkan ulasan</system:String>
+    <system:String x:Key="ReviewPromptLater">Tidak sekarang</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Kunci Posisi Key</system:String>
 </ResourceDictionary>
