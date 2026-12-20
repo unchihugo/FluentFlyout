@@ -926,7 +926,7 @@ on_error:
 
             // find element and its bounds in XAML
             var cachedElement = elementCache;
-            var queryTask = Task.Run(() =>
+            Task<(AutomationElement? Element, Rect Bounds)> queryTask = Task.Run(() =>
             {
                 if (cachedElement == null)
                 {
@@ -945,6 +945,31 @@ on_error:
             {
                 if (!queryTask.IsCompleted)
                     Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
+            }, TaskScheduler.Default);
+
+            // apply changed bounds as soon query is complete
+            _ = queryTask.ContinueWith(completedTask =>
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_isClosing || _lastTaskbarHandle != taskbarHandle ||
+                        !_pendingAutomationTasks.TryGetValue(elementName, out var currentTask) ||
+                        !ReferenceEquals(currentTask, completedTask))
+                        return;
+
+                    bool hadPreviousBounds = _automationBounds.TryGetValue(elementName, out var previousBounds);
+                    bool boundsChanged = (completedTask.IsFaulted || completedTask.IsCanceled) && hadPreviousBounds;
+                    if (completedTask.Status == TaskStatus.RanToCompletion)
+                    {
+                        var result = completedTask.Result;
+                        bool hasCurrentBounds = result.Element != null && result.Bounds != Rect.Empty;
+                        boundsChanged = hadPreviousBounds != hasCurrentBounds ||
+                            (hadPreviousBounds && hasCurrentBounds && previousBounds != result.Bounds);
+                    }
+
+                    if (boundsChanged)
+                        UpdatePosition();
+                });
             }, TaskScheduler.Default);
 
             return _automationBounds.TryGetValue(elementName, out var cachedBounds)
