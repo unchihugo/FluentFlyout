@@ -316,4 +316,6 @@
     <system:String x:Key="ReviewPromptRate">留下评价</system:String>
     <system:String x:Key="ReviewPromptTitle">喜欢 FluentFlyout 吗？</system:String>
     <system:String x:Key="ReviewPromptMessage">感谢你支持 FluentFlyout！如果你喜欢它，可以在 Microsoft Store 留下一个简短评价，这对我们帮助很大。</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">使用键盘钩子激活浮出控件</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">使用一个键盘钩子来辅助检测媒体和音量键。如果它出现问题请关闭它。</system:String>
 </ResourceDictionary>
