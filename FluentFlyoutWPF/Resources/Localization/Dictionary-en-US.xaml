@@ -293,6 +293,8 @@ You can help contribute translations on</System:String>
     <System:String x:Key="TaskbarWidgetScrollingTextDescription">Automatically scroll long text that doesn't fit</System:String>
     <System:String x:Key="TaskbarWidgetScrollingTextLoopForeverTitle">Continuous Scrolling</System:String>
     <System:String x:Key="TaskbarWidgetScrollingTextLoopForeverDescription">Infinitely loop the text in one direction instead of scrolling back and forth.</System:String>
+    <System:String x:Key="TaskbarWidgetScrollingTextUnifiedTitle">Unified Scrolling</System:String>
+    <System:String x:Key="TaskbarWidgetScrollingTextUnifiedDescription">Title and artist wait for each other, so they always start scrolling together</System:String>
     <System:String x:Key="TaskbarWidgetScrollingTextSpeedTitle">Scroll Speed</System:String>
     <System:String x:Key="TaskbarWidgetScrollingTextSpeedDescription">Speed at which the text scrolls (pixels/second). Default is 20.</System:String>
     <System:String x:Key="TaskbarWidgetScrollVolumeTitle">Scroll to Adjust Volume</System:String>

@@ -612,9 +612,10 @@ public partial class TaskbarWidgetControl : UserControl
         bool isEnabled = SettingsManager.Current.TaskbarWidgetScrollingEnabled;
         int speed = SettingsManager.Current.TaskbarWidgetScrollingTextSpeed;
         bool loopForever = SettingsManager.Current.TaskbarWidgetScrollingTextLoopForever;
+        bool isUnified = SettingsManager.Current.TaskbarWidgetScrollingTextUnified;
 
-        _titleMarquee.Update(_actualTitle, SongTitleContainer.Width, isEnabled, speed, loopForever, _cachedTitleWidth);
-        _artistMarquee.Update(_actualArtist, SongArtistContainer.Width, isEnabled, speed, loopForever, _cachedArtistWidth);
+        _titleMarquee.Update(_actualTitle, SongTitleContainer.Width, isEnabled, speed, loopForever, isUnified, _cachedTitleWidth);
+        _artistMarquee.Update(_actualArtist, SongArtistContainer.Width, isEnabled, speed, loopForever, isUnified, _cachedArtistWidth);
     }
 
     public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
