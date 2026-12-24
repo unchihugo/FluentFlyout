@@ -172,7 +172,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Margin="10" Orientation="Horizontal">
-                        <Border Name="SongImageBorder" CornerRadius="4" Margin="0" ClipToBounds="True" Width="82" Height="82">
+                        <Border Name="SongImageBorder" CornerRadius="4" Margin="0" ClipToBounds="True" Width="82" Height="82" FlowDirection="LeftToRight">
                             <ui:SymbolIcon Name="SongImagePlaceholder" Symbol="MusicNote220" FontSize="40" Filled="True" Foreground="{DynamicResource MicaWPF.Brushes.SystemAccentColorSecondary}" Visibility="Collapsed" />
                             <Border.Background>
                                 <ImageBrush x:Name="SongImage" Stretch="UniformToFill"/>
@@ -242,7 +242,7 @@
                                             VerticalAlignment="Center"
                                             Click="MediaIdButton_Click">
                                 <StackPanel Orientation="Horizontal" Margin="4,0">
-                                    <Image x:Name="MediaIdIcon" Width="14" Height="14"/>
+                                    <Image x:Name="MediaIdIcon" Width="14" Height="14" FlowDirection="LeftToRight"/>
                                     <TextBlock Name="MediaId" VerticalAlignment="Center" FontSize="10" Width="Auto" MaxWidth="48" Margin="4,0,0,0" FontWeight="Regular" Opacity="0.5" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </ui:SplitButton>

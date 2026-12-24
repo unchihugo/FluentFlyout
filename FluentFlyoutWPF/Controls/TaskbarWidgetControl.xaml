@@ -32,7 +32,8 @@
                     <StackPanel Name="MainStackPanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Width="Auto" Margin="4,0,-100,0">
                         <Grid x:Name="SongImageBorder" Width="36" Height="36" Panel.ZIndex="2" >
                             <!-- its own grid, so FantCover can put the cover and the player icon on whole pixels together: SetVerticalMode turns SongImageBorder -->
-                            <Grid x:Name="SongImageContent">
+                            <!-- left to right in RTL too, so the cover and player icon are not mirrored and the icon stays on its cutout -->
+                            <Grid x:Name="SongImageContent" FlowDirection="LeftToRight">
                                 <Border x:Name="AlbumArtBorder" Panel.ZIndex="2" CornerRadius="5" ClipToBounds="True">
                                     <Border.Background>
                                         <ImageBrush x:Name="SongImage" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
