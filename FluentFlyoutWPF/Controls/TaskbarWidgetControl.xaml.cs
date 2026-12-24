@@ -413,9 +413,10 @@ public partial class TaskbarWidgetControl : UserControl
         }
         else
         {
-            // Restore the XAML DynamicResource values so Windows accent changes keep flowing through.
-            BottomProgressFill.ClearValue(Border.BackgroundProperty);
-            CoverProgressRing.ClearValue(Shape.StrokeProperty);
+            // Match the taskbar visualizer's theme-aware system accent color.
+            const string accentBrushKey = "MicaWPF.Brushes.SystemAccentColorTertiary";
+            BottomProgressFill.SetResourceReference(Border.BackgroundProperty, accentBrushKey);
+            CoverProgressRing.SetResourceReference(Shape.StrokeProperty, accentBrushKey);
         }
     }
 
