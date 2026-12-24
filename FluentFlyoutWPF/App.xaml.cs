@@ -48,7 +48,11 @@ public partial class App : Application
 
         // WPF-UI still updates the window backdrop after raising Changed.
         ApplicationThemeManager.Changed += (_, _) =>
-            Dispatcher.InvokeAsync(RefreshAcrylic, DispatcherPriority.Background);
+            Dispatcher.InvokeAsync(() =>
+            {
+                RefreshAcrylic();
+                (MainWindow as MainWindow)?.RefreshAmbientBackground();
+            }, DispatcherPriority.Background);
 
         await ExperimentsService.GetExperimentsAsync();
 

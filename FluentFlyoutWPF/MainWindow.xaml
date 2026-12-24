@@ -165,6 +165,8 @@
                     <BlurEffect Radius="50"/>
                 </Image.Effect>
             </Image>
+            <!-- already blurred and faded by BitmapHelper.CreateAmbientBackground, so no BlurEffect or OpacityMask here -->
+            <Image x:Name="BackgroundImageStyle4" Stretch="Fill" Opacity="0.5" IsHitTestVisible="False" FlowDirection="{Binding FlowDirection}" Visibility="Collapsed"/>
 
             <Grid>
                 <Grid.RowDefinitions>

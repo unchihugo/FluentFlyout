@@ -63,6 +63,7 @@
                     <ComboBoxItem Content="{DynamicResource BackgroundBlurOption2}" />
                     <ComboBoxItem Content="{DynamicResource BackgroundBlurOption3}" />
                     <ComboBoxItem Content="{DynamicResource BackgroundBlurOption4}" />
+                    <ComboBoxItem Content="{DynamicResource BackgroundBlurOption5}" />
                 </ComboBox>
             </ui:CardControl>
             <ui:CardControl x:Name="CompactLayoutTitleCard" Tag="Indexable" Grid.Row="4" Icon="{ui:SymbolIcon ArrowAutofitWidth24}" Margin="0,0,0,3">
