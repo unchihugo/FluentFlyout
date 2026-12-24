@@ -83,6 +83,8 @@ public partial class MainWindow : MicaWindow
     private bool _isCleaningUp;
 
     internal static volatile bool ExplorerRestarting = false;
+    internal static volatile bool DisplayChanging = false;
+    private int _taskbarRecreateVersion;
 
     private readonly FantCover _songCover;
 
@@ -521,7 +523,7 @@ public partial class MainWindow : MicaWindow
         return (left, top);
     }
 
-    public void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null, MicaWindow? aboveReference = null, bool reserveNativeVolumeOsdSpace = false)
+    public void OpenAnimation(MicaWindow window, bool alwaysBottom = false, MonitorInfo? selectedMonitor = null, MicaWindow? aboveReference = null, bool reserveNativeVolumeOsdSpace = false, int? position = null)
     {
         if (window.Triggers[0] is not EventTrigger eventTriggers)
         {
@@ -578,7 +580,7 @@ public partial class MainWindow : MicaWindow
         // default behavior: position the flyout based on the user's settings
         else if (alwaysBottom == false)
         {
-            _position = SettingsManager.Current.Position;
+            _position = position ?? SettingsManager.Current.Position;
             if (_position == 0)
             {
                 window_left = workArea.Left + 16;
@@ -1017,7 +1019,30 @@ public partial class MainWindow : MicaWindow
                 }
             }
 
-            // Don't check media/volume: WndProc() already handles media and volume keys, so it's redundant and can cause triggers even on rebound keys.
+            if (SettingsManager.Current.MediaVolumeFlyoutKeyboardHookEnabled)
+            {
+                bool mediaKeysPressed = vkCode == VK_MEDIA_PLAY_PAUSE
+                    || vkCode == VK_MEDIA_NEXT_TRACK
+                    || vkCode == VK_MEDIA_PREV_TRACK
+                    || vkCode == VK_MEDIA_STOP;
+                bool volumeKeysPressed = vkCode == VK_VOLUME_MUTE
+                    || vkCode == VK_VOLUME_DOWN
+                    || vkCode == VK_VOLUME_UP;
+
+                if (mediaKeysPressed || volumeKeysPressed)
+                {
+                    bool result = false;
+                    if (mediaKeysPressed || (!SettingsManager.Current.MediaFlyoutVolumeKeysExcluded && volumeKeysPressed))
+                        result = TryShowMediaFlyoutDebounced();
+
+                    ShowVolumeFlyout();
+
+                    if (!result)
+                    {
+                        return CallNextHookEx(_hookId, nCode, wParam, lParam);
+                    }
+                }
+            }
 
             if (SettingsManager.Current.LockKeysEnabled
                 && !FullscreenDetector.IsFullscreenApplicationRunning()
@@ -1741,6 +1766,14 @@ public partial class MainWindow : MicaWindow
             return;
         }
 
+        // Get the widget out of Explorer's taskbar right away: while Explorer rebuilds its taskbars,
+        // a child window (and UI Automation queries against it) can deadlock the taskbar.
+        if (!DisplayChanging)
+        {
+            DisplayChanging = true;
+            taskbarWindow?.DetachFromTaskbar();
+        }
+
         _pendingDisplayRefreshReason = reason;
         _displayRefreshTimer.Stop();
         _displayRefreshTimer.Start();
@@ -1816,7 +1849,31 @@ public partial class MainWindow : MicaWindow
             volumeMixerWindow = new VolumeMixerWindow();
         }
 
-        RecreateTaskbarWindow();
+        // Give Explorer time to finish rebuilding its taskbars before re-attaching the widget.
+        _ = RecreateTaskbarWindowAfterDelayAsync();
+    }
+
+    private async Task RecreateTaskbarWindowAfterDelayAsync()
+    {
+        int version = ++_taskbarRecreateVersion;
+        try
+        {
+            await Task.Delay(2500);
+            while (ExplorerRestarting)
+                await Task.Delay(250);
+
+            // a newer display change owns the recreation
+            if (_isCleaningUp || version != _taskbarRecreateVersion)
+                return;
+
+            DisplayChanging = false;
+            RecreateTaskbarWindow();
+        }
+        catch (Exception ex)
+        {
+            DisplayChanging = false;
+            Logger.Error(ex, "Failed to recreate Taskbar Widget after display change");
+        }
     }
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
@@ -1907,7 +1964,6 @@ public partial class MainWindow : MicaWindow
         }
         else if (msg == WM_DISPLAYCHANGE)
         {
-            taskbarWindow?.NotifyDisplayChanged();
             ScheduleDisplayEnvironmentRefresh("WM_DISPLAYCHANGE");
             return 0;
         }
@@ -2060,6 +2116,7 @@ public partial class MainWindow : MicaWindow
             {
                 try
                 {
+                    taskbarWindow.DetachFromTaskbar();
                     taskbarWindow.Close();
                 }
                 catch { }

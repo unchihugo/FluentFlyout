@@ -4,7 +4,7 @@
     <system:String x:Key="LockWindow_ScrollLock">Bloc Scorr</system:String>
     <system:String x:Key="LockWindow_InsertPressed">Insert Premuto</system:String>
     <system:String x:Key="LockWindow_LockOn">on</system:String>
-    <system:String x:Key="LockWindow_LockOff">off</system:String>
+    <system:String x:Key="LockWindow_LockOff">Spento</system:String>
     <system:String x:Key="TitleText">Impostazioni di FluentFlyout</system:String>
     <system:String x:Key="MediaFlyoutTitle">Flyout media</system:String>
     <system:String x:Key="MediaFlyoutDescription">Quando ascolti un contenuto multimediale, premi un qualsiasi tasto controllo multimediale o volume (Play/Pausa, Volume su/Volume Giù, ecc...) sulla tua tastiera per mostrare il flyout. Mostra le informazioni del contenuto assieme ai controlli per la riproduzione e altro.</system:String>
@@ -22,12 +22,12 @@
     <system:String x:Key="CompactLayoutDescription" xml:space="preserve">Layout più snello e meno intrusivo
 nasconde ripeti, riproduzione casuale e le informazioni del player</system:String>
     <system:String x:Key="FlyoutPositionTitle">Posizione del Flyout</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> In Basso a Sinistra</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> In Basso al Centro</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> In Basso a Destra</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> In Alto a Sinistra</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> In Alto al Centro</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> In Alto a Destra</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">In Basso a Sinistra</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">In Basso al Centro</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">In Basso a Destra</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">In Alto a Sinistra</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">In Alto al Centro</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">In Alto a Destra</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">Durata del Flyout</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(predefinito: 3000 ms)</system:String>
     <system:String x:Key="MillisecondsUnit">ms</system:String>
@@ -131,8 +131,8 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="TrayIcon_GitHubRepositoryOption">Repository</system:String>
     <system:String x:Key="TrayIcon_ReportBugOption">Segnala problema</system:String>
     <system:String x:Key="TrayIcon_QuitOption">Chiudi FluentFlyout</system:String>
-    <system:String x:Key="TaskbarWidgetControlsTitle">Controlli Multimediali Widget</system:String>
-    <system:String x:Key="TaskbarWidgetControlsDescription">Mostra i pulsanti di controllo dei contenuti multimediali sul widget</system:String>
+    <system:String x:Key="TaskbarWidgetControlsTitle">Widget Controlli Multimediali</system:String>
+    <system:String x:Key="TaskbarWidgetControlsDescription">Mostra i pulsanti di controllo dei media sul widget</system:String>
     <system:String x:Key="TaskbarWidgetAnimatedTitle">Animazioni Widget</system:String>
     <system:String x:Key="TaskbarWidgetAnimatedDescription">Attiva animazioni delicate per il widget</system:String>
     <system:String x:Key="SelectedMonitorTitle">Schermo del Flyout</system:String>
@@ -214,8 +214,8 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="ImportSettingsWarning">Questo sostituirà tutte le impostazioni attuali. Continuare?</system:String>
     <system:String x:Key="FailedToImportSettings">Importazione delle impostazioni fallita. Controlla i log per dettagli.</system:String>
     <system:String x:Key="TaskbarWidgetControlsPositionTitle">Posizione Controlli Multimediali</system:String>
-    <system:String x:Key="TaskbarWidgetControlsPositionDescription">Scegli dove mostrare i pulsanti di controllo multimediale</system:String>
-    <system:String x:Key="PositionLeft">A sinistra</system:String>
+    <system:String x:Key="TaskbarWidgetControlsPositionDescription">Scegliere dove visualizzare i pulsanti di controllo dei media</system:String>
+    <system:String x:Key="PositionLeft">Sinistra</system:String>
     <system:String x:Key="PositionRight">Destra</system:String>
     <system:String x:Key="TaskbarVisualizerClickableTitle">Clicca per Aprire le Impostazioni</system:String>
     <system:String x:Key="TaskbarVisualizerClickableDescription">Cliccando il visualizzatore si aprirà la pagina delle impostazioni</system:String>
@@ -299,4 +299,21 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="ContextMenuSessionSwitcher">Cmabia sessione</system:String>
     <system:String x:Key="SessionSwitcherAuto">Automatico</system:String>
     <system:String x:Key="RelatedSettingsTitle">Impostazioni correlate</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">Mostra l'icona del Player Media</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Mostra l'icona del media player in basso a destra della copertina dell'album</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Modalità di visualizzazione della barra di scorrimento</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Scegli dove visualizzare l'avanzamento della riproduzione nel widget della barra delle applicazioni</system:String>
+    <system:String x:Key="ChangelogWindowTitle">Novità</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">Tutti gli aggiornamenti</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">Apri le note di rilascio online</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">Guarda tutti gli aggiornamenti</system:String>
+    <system:String x:Key="VolumeFlyoutShortcutTitle">Shortcut tastiera</system:String>
+    <system:String x:Key="VolumeFlyoutShortcutDescription">Premi i tasti di collegamento per mostrare il flyout del volume.</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">Impossibile caricare la Home. Controlla la connessione e riprova.</system:String>
+    <system:String x:Key="PositionDefault">Predefinito</system:String>
+    <system:String x:Key="ReviewPromptTitle">Ti sta piacendo FluentFlyout?</system:String>
+    <system:String x:Key="ReviewPromptMessage">Grazie per supportare FluentFlyout! Se ti sta piacendo, lasciare una recensione sul Microsoft Store aiuta molto.</system:String>
+    <system:String x:Key="ReviewPromptRate">Lascia una recensione</system:String>
+    <system:String x:Key="ReviewPromptLater">Non ora</system:String>
+    <system:String x:Key="LockKeysPositionTitle">Blocco posizione tasti</system:String>
 </ResourceDictionary>

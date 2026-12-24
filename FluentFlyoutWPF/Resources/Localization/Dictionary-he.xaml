@@ -301,4 +301,13 @@
     <system:String x:Key="VolumeFlyoutShortcutDescription">לחץ על מקשי הקיצור כדי להציג את חלונית עוצמת השמע.</system:String>
     <system:String x:Key="OnboardingTitle">בואו נתחיל</system:String>
     <system:String x:Key="ContextMenuSessionSwitcher">החלף נגן</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">הצג את סמל נגן המדיה</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">הצג את הסמל של נגן המדיה בפינה השמאלית התחתונה של תמונת האלבום</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">בחר היכן תוצג התקדמות ההשמעה בווידג'ט שורת המשימות</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">מצב תצוגה של פס ההתקדמות</system:String>
+    <system:String x:Key="ChangelogWindowTitle">מה חדש</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">כל העדכונים</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">לא ניתן לטעון את יומן השינויים. בדוק את החיבור ונסה שוב.</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">פתח את יומן השינויים באינטרנט</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">הצג את כל העדכונים</system:String>
 </ResourceDictionary>

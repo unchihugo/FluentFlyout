@@ -55,6 +55,13 @@ public static partial class NativeMethods
     internal const int VK_CONTROL = 0x11;
     internal const int VK_MENU = 0x12;
     internal const int VK_V = 0x56;
+    internal const int VK_VOLUME_MUTE = 0xAD;
+    internal const int VK_VOLUME_DOWN = 0xAE;
+    internal const int VK_VOLUME_UP = 0xAF;
+    internal const int VK_MEDIA_NEXT_TRACK = 0xB0;
+    internal const int VK_MEDIA_PREV_TRACK = 0xB1;
+    internal const int VK_MEDIA_STOP = 0xB2;
+    internal const int VK_MEDIA_PLAY_PAUSE = 0xB3;
     internal const int WM_SETTINGCHANGE = 0x001A;
     internal const int WM_DISPLAYCHANGE = 0x007E;
     internal const int WM_DPICHANGED = 0x02E0;
@@ -267,6 +274,10 @@ public static partial class NativeMethods
     [LibraryImport("user32.dll", SetLastError = true)]
     internal static partial IntPtr GetParent(IntPtr hWnd);
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsWindow(IntPtr hWnd);
+
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
@@ -401,8 +412,14 @@ public static partial class NativeMethods
 
     #region kernel32.dll
 
+    internal const uint RESTART_NO_CRASH = 1;
+    internal const uint RESTART_NO_HANG = 2;
+
     [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial IntPtr GetModuleHandle(string lpModuleName);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "RegisterApplicationRestart", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial int RegisterApplicationRestart(string? pwzCommandLine, uint dwFlags);
 
     #endregion
 

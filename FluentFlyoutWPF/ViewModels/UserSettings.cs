@@ -222,6 +222,12 @@ public partial class UserSettings : ObservableObject
     public partial bool LockKeysScrollEnabled { get; set; }
 
     /// <summary>
+    /// Lock keys flyout position on screen. 0 = Default (bottom center), 1-6 = same order as Position (0-5)
+    /// </summary>
+    [ObservableProperty]
+    public partial int LockKeysPosition { get; set; }
+
+    /// <summary>
     /// Lock keys flyout display duration (milliseconds)
     /// </summary>
 
@@ -272,6 +278,12 @@ public partial class UserSettings : ObservableObject
     public partial bool MediaFlyoutVolumeKeysExcluded { get; set; }
 
     /// <summary>
+    /// Use the keyboard hook to activate media and volume flyouts
+    /// </summary>
+    [ObservableProperty]
+    public partial bool MediaVolumeFlyoutKeyboardHookEnabled { get; set; }
+
+    /// <summary>
     /// Use symbol-style tray icon
     /// </summary>
     [ObservableProperty]
@@ -313,6 +325,18 @@ public partial class UserSettings : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial string LastViewedChangelogVersion { get; set; }
+
+    /// <summary>
+    /// True once settings were opened while premium was owned (arms the review prompt for the next open)
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ReviewPromptArmed { get; set; }
+
+    /// <summary>
+    /// True once the review prompt has been answered or dismissed; never shown again
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ReviewPromptShown { get; set; }
 
     /// <summary>
     /// Show seekbar if the player supports it
@@ -807,6 +831,7 @@ public partial class UserSettings : ObservableObject
         MediaFlyoutEnabled = true;
         MediaFlyoutAlwaysDisplay = false;
         MediaFlyoutVolumeKeysExcluded = false;
+        MediaVolumeFlyoutKeyboardHookEnabled = true;
         NIconSymbol = false;
         NIconHide = false;
         DisableIfFullscreen = true;
