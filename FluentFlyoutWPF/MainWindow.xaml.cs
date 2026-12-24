@@ -13,7 +13,6 @@ using FluentFlyoutWPF.ViewModels;
 using FluentFlyoutWPF.Windows;
 using MicaWPF.Controls;
 using MicaWPF.Core.Extensions;
-using Microsoft.Win32;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -157,14 +156,6 @@ public partial class MainWindow : MicaWindow
 
         // RestoreSettings may replace SettingsManager.Current instance, so rebind DataContext.
         DataContext = SettingsManager.Current;
-
-        if (SettingsManager.Current.Startup == true) // add to startup programs if enabled, needs improvement
-        {
-            RegistryKey? key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
-            string? executablePath = Environment.ProcessPath;
-            if (key != null && executablePath != null)
-                key.SetValue("FluentFlyout", executablePath);
-        }
 
         // display tray icon if enabled
         if (!SettingsManager.Current.NIconHide)
