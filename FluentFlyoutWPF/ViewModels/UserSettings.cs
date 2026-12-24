@@ -553,6 +553,12 @@ public partial class UserSettings : ObservableObject
     public partial bool TaskbarWidgetScrollingTextLoopForever { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the taskbar widget's title and artist should wait for each other when scrolling.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool TaskbarWidgetScrollingTextUnified { get; set; }
+
+    /// <summary>
     /// Gets or sets the speed of the taskbar widget scrolling text.
     /// </summary>
     [ObservableProperty]
@@ -870,6 +876,7 @@ public partial class UserSettings : ObservableObject
         TaskbarWidgetScrollVolumeMode = 1;
         TaskbarWidgetScrollingTextSpeed = 20;
         TaskbarWidgetScrollingTextLoopForever = false;
+        TaskbarWidgetScrollingTextUnified = false;
         TaskbarVisualizerEnabled = false;
         AppFilteringEnabled = false;
         AppFilteringMode = 0;
@@ -1100,6 +1107,12 @@ public partial class UserSettings : ObservableObject
     }
 
     partial void OnTaskbarWidgetScrollingTextLoopForeverChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        UpdateTaskbarMarquees();
+    }
+
+    partial void OnTaskbarWidgetScrollingTextUnifiedChanged(bool oldValue, bool newValue)
     {
         if (oldValue == newValue || _initializing) return;
         UpdateTaskbarMarquees();
