@@ -104,6 +104,10 @@ public partial class MainWindow : MicaWindow
 
         if (!singleton.WaitOne(TimeSpan.Zero, true)) // if another instance is already running, close this one
         {
+            // Windows can start the app twice at sign-in (MSIX startup task and Run key), so only open settings for manual launches
+            if (StartupHelper.IsStartupLaunch())
+                Environment.Exit(0);
+
             // Signal the existing instance to open settings
             Task.Run(() =>
             {
@@ -163,7 +167,7 @@ public partial class MainWindow : MicaWindow
             RegistryKey? key = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
             string? executablePath = Environment.ProcessPath;
             if (key != null && executablePath != null)
-                key.SetValue("FluentFlyout", executablePath);
+                key.SetValue("FluentFlyout", StartupHelper.GetRunCommand(executablePath));
         }
 
         // display tray icon if enabled
