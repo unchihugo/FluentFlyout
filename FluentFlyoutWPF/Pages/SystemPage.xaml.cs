@@ -3,12 +3,11 @@
 
 using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF.Classes.Utils;
-using Microsoft.Win32;
 using NLog;
 using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using Windows.ApplicationModel;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 
 namespace FluentFlyoutWPF.Pages;
@@ -16,56 +15,60 @@ namespace FluentFlyoutWPF.Pages;
 public partial class SystemPage : Page
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+    private bool _syncingStartup;
+
     public SystemPage()
     {
         InitializeComponent();
         DataContext = SettingsManager.Current;
         UpdateMonitorList();
+        Loaded += (_, _) =>
+        {
+            Application.Current.Activated += RefreshStartup;
+            RefreshStartup(this, EventArgs.Empty);
+        };
+        Unloaded += (_, _) => Application.Current.Activated -= RefreshStartup;
     }
 
-    private void StartupSwitch_Click(object sender, RoutedEventArgs e)
+    private async void RefreshStartup(object? sender, EventArgs e)
     {
-        SetStartup(StartupSwitch.IsChecked ?? false);
+        await SyncStartupAsync();
     }
 
-    private void SetStartup(bool enable)
+    private async void StartupSwitch_Click(object sender, RoutedEventArgs e)
     {
+        await SyncStartupAsync(StartupSwitch.IsChecked == true);
+    }
+
+    private async Task SyncStartupAsync(bool? enable = null)
+    {
+        if (_syncingStartup) return;
+
+        _syncingStartup = true;
+        StartupSwitch.IsEnabled = false;
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
-            if (key == null) return;
-            const string appName = "FluentFlyout";
-            var executablePath = Environment.ProcessPath;
+            var task = await StartupTask.GetAsync("FluentFlyoutStartup");
+            if (enable == true && task.State == StartupTaskState.Disabled)
+                await task.RequestEnableAsync();
+            else if (enable == false && task.State == StartupTaskState.Enabled)
+                task.Disable();
 
-            if (enable)
-            {
-                if (File.Exists(executablePath))
-                {
-                    key.SetValue(appName, StartupHelper.GetRunCommand(executablePath));
-                }
-                else
-                {
-                    throw new FileNotFoundException("Application executable not found");
-                }
-            }
-            else
-            {
-                if (key.GetValue(appName) != null)
-                {
-                    key.DeleteValue(appName, false);
-                }
-            }
+            var state = enable.HasValue
+                ? (await StartupTask.GetAsync("FluentFlyoutStartup")).State
+                : task.State;
+            StartupSwitch.Visibility = Visibility.Visible;
+            StartupSwitch.IsChecked = state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+            StartupSwitch.IsEnabled = state is StartupTaskState.Enabled or StartupTaskState.Disabled;
         }
         catch (Exception ex)
         {
-            MessageBox messageBox = new()
-            {
-                Title = "Error",
-                Content = $"Failed to set startup: {ex.Message}",
-                CloseButtonText = "OK",
-            };
-
-            _ = messageBox.ShowDialogAsync();
+            Logger.Error(ex, "Unable to access the Windows startup task");
+            StartupSwitch.Visibility = Visibility.Collapsed;
+        }
+        finally
+        {
+            _syncingStartup = false;
         }
     }
 

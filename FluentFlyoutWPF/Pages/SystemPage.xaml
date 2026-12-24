@@ -103,7 +103,7 @@
                         </TextBlock>
                     </StackPanel>
                 </ui:CardControl.Header>
-                <ui:ToggleSwitch x:Name="StartupSwitch" Click="StartupSwitch_Click" IsChecked="{Binding Startup, Mode=TwoWay}" />
+                <ui:ToggleSwitch x:Name="StartupSwitch" Click="StartupSwitch_Click" IsEnabled="False" />
             </ui:CardControl>
             <ui:CardControl x:Name="AnonymousUsageDataCard" Tag="Indexable" Icon="{ui:SymbolIcon Bug24}" Margin="0,0,0,3">
                 <ui:CardControl.Header>
