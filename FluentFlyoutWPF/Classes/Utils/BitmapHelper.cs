@@ -285,6 +285,153 @@ internal static class BitmapHelper
         return croppedBitmap;
     }
 
+    // the last ambient background, since the flyout asks for the same one every time it's shown or updated
+    private static (BitmapImage Thumbnail, bool IsLight, BitmapSource Background)? _lastAmbientBackground;
+
+    /// <summary>
+    /// Gets the background image for a cover in the current app theme, see <see cref="CreateAmbientBackground"/>.
+    /// Only call this from the UI thread.
+    /// </summary>
+    /// <param name="thumbnail">Thumbnail from <see cref="GetThumbnail"/></param>
+    /// <returns>The background image, or null if there is no cover</returns>
+    internal static BitmapSource? GetAmbientBackground(BitmapImage? thumbnail)
+    {
+        if (thumbnail == null)
+            return null;
+
+        bool isLight = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Light;
+        if (_lastAmbientBackground is { } last && ReferenceEquals(last.Thumbnail, thumbnail) && last.IsLight == isLight)
+            return last.Background;
+
+        var cover = CropToSquare(thumbnail);
+        if (cover == null)
+            return null;
+
+        var background = CreateAmbientBackground(cover, isLight);
+        _lastAmbientBackground = (thumbnail, isLight, background);
+        return background;
+    }
+
+    /// <summary>
+    /// Spreads a cover's colors into a soft, wide background image that fades to the right, meant to be stretched
+    /// over the flyout. The blur and the fade are calculated in floating point and only rounded once at the end,
+    /// which keeps dark gradients free of visible stripes.
+    /// </summary>
+    /// <param name="cover">Square cover, see <see cref="CropToSquare"/></param>
+    /// <param name="isLight">Whether the flyout uses the light theme</param>
+    private static BitmapSource CreateAmbientBackground(BitmapSource cover, bool isLight)
+    {
+        const int gridSize = 32; // the cover is averaged down to this many cells per side
+        const int width = 160, height = 64;
+        const float blurX = 0.10f, blurY = 0.20f; // standard deviation, as a fraction of the image
+        const float saturation = 1.5f;
+        const float maxAverageLuma = 110f; // in dark mode, brighter covers are dimmed to this so they don't wash out the text
+        const float minLightLuma = 205f; // in light mode, how bright the darkest parts of a cover become
+        const float fadeStart = 0.2f, fadeAmount = 0.8f; // where the fade starts, and how much of the cover is gone at the right edge
+
+        float fadeColor = isLight ? 0xF3 : 0x20; // same as the flyout background, see WindowBlurHelper
+
+        var converted = new FormatConvertedBitmap(cover, PixelFormats.Bgr32, null, 0);
+        int sourceWidth = converted.PixelWidth, sourceHeight = converted.PixelHeight;
+        byte[] pixels = new byte[sourceWidth * sourceHeight * 4];
+        converted.CopyPixels(pixels, sourceWidth * 4, 0);
+
+        // average the cover into the grid
+        var grid = new float[gridSize * gridSize * 3];
+        var counts = new int[gridSize * gridSize];
+        for (int y = 0; y < sourceHeight; y++)
+        {
+            for (int x = 0; x < sourceWidth; x++)
+            {
+                int cell = y * gridSize / sourceHeight * gridSize + x * gridSize / sourceWidth;
+                int pixel = (y * sourceWidth + x) * 4;
+                counts[cell]++;
+                for (int c = 0; c < 3; c++)
+                    grid[cell * 3 + c] += pixels[pixel + c];
+            }
+        }
+
+        float lumaSum = 0;
+        for (int cell = 0; cell < counts.Length; cell++)
+        {
+            int i = cell * 3;
+            float count = Math.Max(1, counts[cell]); // covers smaller than the grid leave cells empty
+            float b = grid[i] / count, g = grid[i + 1] / count, r = grid[i + 2] / count;
+            float luma = 0.0722f * b + 0.7152f * g + 0.2126f * r;
+            lumaSum += luma;
+
+            // in light mode only the hue is kept, since dark parts of a cover turn into a muddy gray on a light flyout
+            float newLuma = isLight ? minLightLuma + luma * (255f - minLightLuma) / 255f : luma;
+            grid[i] = newLuma + (b - luma) * saturation;
+            grid[i + 1] = newLuma + (g - luma) * saturation;
+            grid[i + 2] = newLuma + (r - luma) * saturation;
+        }
+
+        float brightness = isLight ? 1f : Math.Min(1f, maxAverageLuma / Math.Max(1f, lumaSum / counts.Length));
+
+        // gaussian blur and resize in one go, first horizontally and then vertically
+        float[] weightsX = GaussianWeights(width, gridSize, blurX);
+        float[] weightsY = GaussianWeights(height, gridSize, blurY);
+
+        var rows = new float[gridSize * width * 3];
+        for (int y = 0; y < gridSize; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                for (int k = 0; k < gridSize; k++)
+                {
+                    for (int c = 0; c < 3; c++)
+                        rows[(y * width + x) * 3 + c] += grid[(y * gridSize + k) * 3 + c] * weightsX[x * gridSize + k];
+                }
+            }
+        }
+
+        byte[] result = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float fade = fadeAmount * Math.Max(0f, ((x + 0.5f) / width - fadeStart) / (1f - fadeStart));
+                for (int c = 0; c < 3; c++)
+                {
+                    float sum = 0;
+                    for (int k = 0; k < gridSize; k++)
+                        sum += rows[(k * width + x) * 3 + c] * weightsY[y * gridSize + k];
+
+                    result[(y * width + x) * 4 + c] = (byte)Math.Clamp(sum * brightness * (1f - fade) + fadeColor * fade + 0.5f, 0f, 255f);
+                }
+            }
+        }
+
+        var background = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, result, width * 4);
+        background.Freeze();
+        return background;
+    }
+
+    /// <summary>
+    /// For each output pixel, how much each input cell adds to it. The weights of one output pixel add up to 1.
+    /// </summary>
+    private static float[] GaussianWeights(int outputSize, int inputSize, float deviation)
+    {
+        var weights = new float[outputSize * inputSize];
+        for (int o = 0; o < outputSize; o++)
+        {
+            float total = 0;
+            for (int i = 0; i < inputSize; i++)
+            {
+                float distance = ((o + 0.5f) / outputSize - (i + 0.5f) / inputSize) / deviation;
+                float weight = MathF.Exp(-0.5f * distance * distance);
+                weights[o * inputSize + i] = weight;
+                total += weight;
+            }
+
+            for (int i = 0; i < inputSize; i++)
+                weights[o * inputSize + i] /= total;
+        }
+
+        return weights;
+    }
+
     /// <summary>
     /// Gets dominant colors from last cached Bitmap from GetThumbnail method.
     /// K-means clustering for multiple colors, histogram peak for single color.
