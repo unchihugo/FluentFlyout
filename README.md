@@ -109,7 +109,7 @@ If you want to help with translations, please visit our [Weblate page](https://h
 
 ### Thanks to our amazing team of contributors!
 <a href="https://github.com/unchihugo/fluentflyout/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1" />
+  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1&columns=16&max=200&columns=16&max=200" />
 </a>
 
 ## Sustainability & The Microsoft Store 💰
