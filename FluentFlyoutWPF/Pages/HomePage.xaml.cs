@@ -161,6 +161,11 @@ public partial class HomePage : Page
         SettingsWindow.NavigateToPage(typeof(TaskbarVisualizerPage));
     }
 
+    private void TaskbarLyrics_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        SettingsWindow.NavigateToPage(typeof(TaskbarLyricsPage));
+    }
+
     private void System_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         SettingsWindow.NavigateToPage(typeof(SystemPage));

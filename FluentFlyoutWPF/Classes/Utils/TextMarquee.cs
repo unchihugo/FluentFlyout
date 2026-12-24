@@ -59,6 +59,8 @@ internal sealed class TextMarquee
     /// <param name="textWidth">Width of the text if already known, otherwise it's measured with the text block's font</param>
     public void Update(string text, double availableWidth, bool isEnabled, double speed, bool loopForever, double? textWidth = null)
     {
+        _textBlock.RenderTransform = _transform;
+
         if (isEnabled && speed > 0 && availableWidth > 0)
         {
             double width = textWidth ?? MeasureText(text);

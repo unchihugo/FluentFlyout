@@ -1,0 +1,132 @@
+<Page x:Class="FluentFlyoutWPF.Pages.TaskbarLyricsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:viewModels="clr-namespace:FluentFlyoutWPF.ViewModels"
+      xmlns:fluentflyoutcontrols="clr-namespace:FluentFlyout.Controls"
+      mc:Ignorable="d"
+      d:DesignHeight="900" d:DesignWidth="800"
+      Title="TaskbarLyricsPage"
+      d:DataContext="{d:DesignInstance viewModels:UserSettings}"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+      d:Background="White">
+
+    <StackPanel MaxWidth="1000" Margin="16">
+        <TextBlock Text="{DynamicResource TaskbarLyricsTitle}" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,20" />
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
+                <Border CornerRadius="10" ClipToBounds="True" Width="164" Height="98">
+                    <Border.Background>
+                        <ImageBrush ImageSource="/Resources/FluentFlyoutDemo9.1.png" Stretch="UniformToFill" />
+                    </Border.Background>
+                </Border>
+                <TextBlock FontSize="14" FontWeight="Regular" HorizontalAlignment="Stretch" Opacity="0.75" Margin="12,0,0,0" MaxWidth="450" TextWrapping="WrapWithOverflow" Text="{DynamicResource TaskbarLyricsPageDescription}" />
+            </StackPanel>
+
+            <fluentflyoutcontrols:PremiumUnlockedBanner Grid.Row="1" Margin="0,0,0,3" />
+
+            <!-- Premium Locked InfoBar (only shown for Store versions without premium) -->
+            <ui:InfoBar Grid.Row="1" IsOpen="True" Severity="Warning" IsClosable="False" Margin="0,0,0,3">
+                <ui:InfoBar.Style>
+                    <Style TargetType="ui:InfoBar">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsStoreVersion}" Value="True" />
+                                    <Condition Binding="{Binding IsPremiumUnlocked}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:InfoBar.Style>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{DynamicResource PremiumLockedMessage}" VerticalAlignment="Center" />
+                    <fluentflyoutcontrols:PremiumPurchaseButton Margin="12,2,0,2" />
+                </StackPanel>
+            </ui:InfoBar>
+
+            <!-- GitHub Version InfoBar -->
+            <ui:InfoBar Grid.Row="1" Title="{DynamicResource PremiumGitHubMessage}" Severity="Informational" IsOpen="True" IsClosable="False" Margin="0,0,0,3" Visibility="{Binding IsStoreVersion, Converter={StaticResource BoolToCollapsedVisibleConverter}}" />
+        </Grid>
+
+        <StackPanel Opacity="{Binding IsPremiumUnlocked, Converter={StaticResource BoolToFullHalfOpacityConverter}}">
+            <ui:CardControl x:Name="TaskbarLyricsEnabledTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon TextAlignLeft24}" Margin="0,0,0,24">
+                <ui:CardControl.Header>
+                    <StackPanel Orientation="Vertical">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource TaskbarLyricsEnabledTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                            <fluentflyoutcontrols:AccentBadge Margin="6,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource TaskbarLyricsEnabledDescription}" FontSize="12" Opacity="0.5" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding TaskbarLyricsEnabled, Mode=TwoWay}" IsEnabled="{Binding IsPremiumUnlocked}" />
+            </ui:CardControl>
+
+            <ui:CardControl x:Name="TaskbarLyricsKaraokeTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Sparkle24}" Margin="0,0,0,3">
+                <ui:CardControl.Header>
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="{DynamicResource TaskbarLyricsKaraokeTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource TaskbarLyricsKaraokeDescription}" FontSize="12" Opacity="0.5" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch IsChecked="{Binding TaskbarLyricsKaraokeEnabled, Mode=TwoWay}" IsEnabled="{Binding IsPremiumUnlocked}" />
+            </ui:CardControl>
+
+            <ui:CardControl x:Name="TaskbarLyricsPositionTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon ArrowMove24}" Margin="0,0,0,3">
+                <ui:CardControl.Header>
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="{DynamicResource TaskbarLyricsPositionTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource TaskbarLyricsPositionDescription}" FontSize="12" Opacity="0.5" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ComboBox SelectedIndex="{Binding TaskbarLyricsPosition}" IsEnabled="{Binding IsPremiumUnlocked}" Style="{StaticResource DefaultComboBoxStyle}">
+                    <ComboBoxItem Content="{DynamicResource PositionLeft}" />
+                    <ComboBoxItem Content="{DynamicResource PositionRight}" />
+                </ComboBox>
+            </ui:CardControl>
+
+            <ui:CardControl x:Name="TaskbarLyricsWidthTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon ArrowAutofitWidth24}" Margin="0,0,0,3">
+                <ui:CardControl.Header>
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="{DynamicResource TaskbarLyricsWidthTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource TaskbarLyricsWidthDescription}" FontSize="12" Opacity="0.5" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider Minimum="150" Maximum="600" Value="{Binding TaskbarLyricsWidth, Mode=TwoWay}" IsEnabled="{Binding IsPremiumUnlocked}" TickFrequency="10" IsSnapToTickEnabled="True" Width="150" IsMoveToPointEnabled="True" />
+                    <ui:TextBlock Text="{Binding TaskbarLyricsWidth}" Width="36" TextAlignment="Right" Margin="8,0,4,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource PixelsUnit}" FontSize="13" VerticalAlignment="Center" Opacity="0.7" />
+                </StackPanel>
+            </ui:CardControl>
+
+            <ui:CardControl x:Name="TaskbarLyricsOffsetTitleCard" Tag="Indexable" Icon="{ui:SymbolIcon Clock24}" Margin="0,0,0,12">
+                <ui:CardControl.Header>
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock Text="{DynamicResource TaskbarLyricsOffsetTitle}" FontSize="14" FontWeight="Regular" VerticalAlignment="Center" />
+                        <TextBlock Text="{DynamicResource TaskbarLyricsOffsetDescription}" FontSize="12" Opacity="0.5" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider Minimum="-2000" Maximum="2000" Value="{Binding TaskbarLyricsOffsetMs, Mode=TwoWay}" IsEnabled="{Binding IsPremiumUnlocked}" TickFrequency="50" IsSnapToTickEnabled="True" Width="150" IsMoveToPointEnabled="True" />
+                    <ui:TextBlock Text="{Binding TaskbarLyricsOffsetMs}" Width="44" TextAlignment="Right" Margin="8,0,4,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource MillisecondsUnit}" FontSize="13" VerticalAlignment="Center" Opacity="0.7" Margin="0,0,8,0" />
+                    <ui:Button Content="{DynamicResource TaskbarLyricsResetOffset}" IsEnabled="{Binding IsPremiumUnlocked}" Click="ResetOffset_Click" />
+                </StackPanel>
+            </ui:CardControl>
+        </StackPanel>
+
+        <TextBlock Text="{DynamicResource RelatedSettingsTitle}" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,6" />
+        <ui:CardAction x:Name="TaskbarWidgetLinkCard" Margin="0,0,0,76" Icon="{ui:SymbolIcon TextboxAlignBottom24}" IsChevronVisible="True" Click="TaskbarWidget_Click">
+            <ui:TextBlock Text="{DynamicResource TaskbarWidgetCustomizationTitle}" />
+        </ui:CardAction>
+    </StackPanel>
+</Page>

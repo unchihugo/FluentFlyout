@@ -317,4 +317,18 @@ You can help contribute translations on</System:String>
     <System:String x:Key="VolumeMixerHighlightDescription">See which apps are currently outputting audio</System:String>
     <System:String x:Key="MasterVolumeText">Master volume</System:String>
     <System:String x:Key="OpenMediaPlayerText">Open media player</System:String>
+    <System:String x:Key="TaskbarLyricsTitle">Taskbar Lyrics</System:String>
+    <System:String x:Key="TaskbarLyricsDescription">Display synced 2-line lyrics next to the taskbar widget</System:String>
+    <System:String x:Key="TaskbarLyricsPageDescription">Display live 2-line synced lyrics next to the taskbar widget using Lyrics Plus, Better Lyrics, SimpMusic, LRCLIB, and KuGou.</System:String>
+    <System:String x:Key="TaskbarLyricsEnabledTitle">Enable Taskbar Lyrics</System:String>
+    <System:String x:Key="TaskbarLyricsEnabledDescription">Show current and upcoming lyric lines on the taskbar</System:String>
+    <System:String x:Key="TaskbarLyricsPositionTitle">Lyrics Position</System:String>
+    <System:String x:Key="TaskbarLyricsPositionDescription">Extend the taskbar bar to the left or right</System:String>
+    <System:String x:Key="TaskbarLyricsWidthTitle">Lyrics Width</System:String>
+    <System:String x:Key="TaskbarLyricsWidthDescription">Horizontal width of the lyrics display on the taskbar</System:String>
+    <System:String x:Key="TaskbarLyricsOffsetTitle">Lyrics Sync Offset</System:String>
+    <System:String x:Key="TaskbarLyricsOffsetDescription">Adjust timing if lyrics appear too early or too late</System:String>
+    <System:String x:Key="TaskbarLyricsResetOffset">Reset</System:String>
+    <System:String x:Key="TaskbarLyricsKaraokeTitle">Word-by-Word Karaoke</System:String>
+    <System:String x:Key="TaskbarLyricsKaraokeDescription">Fill each word smoothly as it is sung when word-synced lyrics are available</System:String>
 </ResourceDictionary>
