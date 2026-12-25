@@ -316,4 +316,6 @@
     <system:String x:Key="ReviewPromptRate">Оставить отзыв</system:String>
     <system:String x:Key="ReviewPromptTitle">Нравится FluentFlyout?</system:String>
     <system:String x:Key="ReviewPromptMessage">Спасибо за поддержку FluentFlyout! Если вам нравится приложение, оставьте, пожалуйста, короткий отзыв в Microsoft Store — это очень поможет.</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">Активация всплывающих окон с помощью перехвата клавиш</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">Использует перехват нажатий клавиш для отслеживания кнопок мультимедиа и громкости. Попробуйте отключить эту функцию, если возникают проблемы.</system:String>
 </ResourceDictionary>
