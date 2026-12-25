@@ -912,7 +912,7 @@ public partial class UserSettings : ObservableObject
         TaskbarVisualizerAudioSensitivity = 2;
         TaskbarVisualizerAudioPeakLevel = 3;
         TaskbarVisualizerBaselineAutoHide = false;
-        TaskbarLyricsEnabled = true;
+        TaskbarLyricsEnabled = false;
         TaskbarLyricsPosition = 1;
         TaskbarLyricsWidth = 280;
         TaskbarLyricsOffsetMs = 0;

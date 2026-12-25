@@ -308,5 +308,4 @@ Du kannst helfen, die App zu übersetzen auf</system:String>
     <system:String x:Key="ChangelogLoadFailedText">Das Änderungsprotokoll konnte nicht geladen werden. Überprüfe deine Verbindung und versuche es erneut.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Änderungsprotokoll online öffnen</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Alle Updates anzeigen</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumental</system:String>
 </ResourceDictionary>

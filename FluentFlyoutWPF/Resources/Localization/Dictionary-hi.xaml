@@ -286,5 +286,4 @@
     <system:String x:Key="TaskbarWidgetScrollingTextSpeedDescription">लेख ऊपर-नीचे करनो की गति (पिक्सेल/सेकंड)। प्रीसेट 20 है।</system:String>
     <system:String x:Key="OnboardingStepsCounter">{1} में से {0} चरण</system:String>
     <system:String x:Key="TaskbarVisualizerBaselineAutoHideDescription">जब कोई ऑडियो नहीं चल रहा हो, तो बेसलाइन को अपने-आप छिपा दो</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ वाद्य संगीत</system:String>
 </ResourceDictionary>

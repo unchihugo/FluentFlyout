@@ -310,5 +310,4 @@
     <system:String x:Key="ChangelogLoadFailedText">Не вдалося завантажити список змін. Перевірте з’єднання та спробуйте ще раз.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Відкрити журнал змін онлайн</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Переглянути всі оновлення</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Інструментал</system:String>
 </ResourceDictionary>

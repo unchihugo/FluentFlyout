@@ -231,5 +231,4 @@ Poznámka: Jelikož se jedná o open-source projekt, jsou tyto funkce k dispozic
     <system:String x:Key="MonitorWithFocusedWindow">Monitor s aktivním oknem</system:String>
     <system:String x:Key="LegacyTaskbarWidthTitle">Starší systém šířky na hlavním panelu</system:String>
     <system:String x:Key="LegacyTaskbarWidthDescription">Použije starší sytém pro šířku na hlavním panelu pro panelové Widgety</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumentální</system:String>
 </ResourceDictionary>

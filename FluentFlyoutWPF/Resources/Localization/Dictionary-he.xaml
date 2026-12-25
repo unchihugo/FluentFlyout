@@ -310,5 +310,4 @@
     <system:String x:Key="ChangelogLoadFailedText">לא ניתן לטעון את יומן השינויים. בדוק את החיבור ונסה שוב.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">פתח את יומן השינויים באינטרנט</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">הצג את כל העדכונים</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ אינסטרומנטלי</system:String>
 </ResourceDictionary>

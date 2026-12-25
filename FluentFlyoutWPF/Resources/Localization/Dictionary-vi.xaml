@@ -301,5 +301,4 @@ Lưu ý: Vì đây là một dự án mã nguồn mở, các tính năng này c�
     <system:String x:Key="RelatedSettingsTitle">Cài đặt liên quan</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">Phím tắt bàn phím</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">Nhấn phím tắt để hiện Flyout âm lượng.</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Nhạc không lời</system:String>
 </ResourceDictionary>

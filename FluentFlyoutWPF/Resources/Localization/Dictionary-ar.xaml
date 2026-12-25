@@ -310,5 +310,4 @@
     <system:String x:Key="ChangelogViewAllUpdatesButton">عرض كل التحديثات</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeTitle">شكل شريط العرض</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">اختر مكان ظهور شريط التقدم على أداة شريط المهام</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ موسيقى فقط</system:String>
 </ResourceDictionary>

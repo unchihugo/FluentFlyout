@@ -301,5 +301,4 @@
     <system:String x:Key="RelatedSettingsTitle">관련 설정</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">키보드 바로가기</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">바로가기 키를 눌러 볼륨 Flyout을 표시합니다.</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ 연주곡</system:String>
 </ResourceDictionary>

@@ -316,5 +316,4 @@ Puoi contribuire alla traduzione su</system:String>
     <system:String x:Key="ReviewPromptRate">Lascia una recensione</system:String>
     <system:String x:Key="ReviewPromptLater">Non ora</system:String>
     <system:String x:Key="LockKeysPositionTitle">Blocco posizione tasti</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Strumentale</system:String>
 </ResourceDictionary>

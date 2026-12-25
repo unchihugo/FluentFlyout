@@ -71,5 +71,4 @@ Huomaa: Koska kyseessä on avoimen lähdekoodin projekti, nämä toiminnot ovat 
     <system:String x:Key="MediaFlyoutDescription">Mediaa kuunnellesa, paina mitä vaan media tai äänenvoimakkuusnäppäintä (toista/keskeytä, äänenvoimakkuus ylös/alas, jne.) näppäimistölläsi näyttääksesi Flyoutin. Näyttää mediatiedon, medianhallintanäppäimillä ja muulla.</system:String>
     <system:String x:Key="MediaFlyoutExcludeVolumeTitle">Poislue äänenvoimakkuusnäppäimet</system:String>
     <system:String x:Key="MediaFlyoutExcludeVolumeDescription">Älä näytä Flyouttia painaessa äänenvoimakkuus ylös/alas/mykistä</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumentaali</system:String>
 </ResourceDictionary>

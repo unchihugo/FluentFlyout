@@ -316,5 +316,4 @@ Anda dapat membantu berkontribusi dalam menerjemahkan di</system:String>
     <system:String x:Key="ReviewPromptRate">Tinggalkan ulasan</system:String>
     <system:String x:Key="ReviewPromptLater">Tidak sekarang</system:String>
     <system:String x:Key="LockKeysPositionTitle">Kunci Posisi Key</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumental</system:String>
 </ResourceDictionary>

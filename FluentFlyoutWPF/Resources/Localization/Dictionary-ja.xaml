@@ -299,5 +299,4 @@
     <system:String x:Key="OpenMediaPlayerText">メディアプレイヤーを開く</system:String>
     <system:String x:Key="VolumeFlyoutShortcutTitle">キーボードショートカット</system:String>
     <system:String x:Key="VolumeFlyoutShortcutDescription">ショートカットキーを押すと、音量表示が表示されます。</system:String>
-    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ インストゥルメンタル</system:String>
 </ResourceDictionary>
