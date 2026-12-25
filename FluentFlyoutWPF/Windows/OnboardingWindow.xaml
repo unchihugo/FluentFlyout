@@ -40,7 +40,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Margin="0,0,0,16" Orientation="Horizontal">
-                <Image Source="/Resources/FluentFlyout2.ico" Width="36" Height="36" Margin="0,0,12,-2" VerticalAlignment="Center" />
+                <Image Source="/Resources/FluentFlyout2.ico" Width="36" Height="36" Margin="0,0,12,-2" VerticalAlignment="Center" FlowDirection="LeftToRight" />
                 <TextBlock Text="{DynamicResource OnboardingTitle}" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
 
@@ -59,6 +59,7 @@
                             VerticalAlignment="Center"
                             CornerRadius="10"
                             ClipToBounds="True"
+                            FlowDirection="LeftToRight"
                             BorderThickness="1"
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                             <Border.Background>

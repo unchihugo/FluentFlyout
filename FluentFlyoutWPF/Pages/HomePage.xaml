@@ -23,7 +23,7 @@
         <StackPanel Orientation="Horizontal">
             <ui:Button x:Name="ViewUpdatesButton" Appearance="Transparent" Padding="0,0,16,0" BorderBrush="Transparent" Margin="0,0,16,16" Click="ViewUpdates_Click">
                 <StackPanel Orientation="Horizontal">
-                    <Border CornerRadius="8" ClipToBounds="True" Width="200" Height="98" Margin="0,0,16,0">
+                    <Border CornerRadius="8" ClipToBounds="True" Width="200" Height="98" Margin="0,0,16,0" FlowDirection="LeftToRight">
                         <Border.Background>
                             <ImageBrush ImageSource="/Resources/FluentFlyoutHero-NoTitle.png" Stretch="UniformToFill" />
                         </Border.Background>
