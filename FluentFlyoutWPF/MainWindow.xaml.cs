@@ -738,8 +738,26 @@ public partial class MainWindow : MicaWindow
         var thumbnail = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
         var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(activeSession.Id).Item2;
         BitmapHelper.GetDominantColors(1);
-        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon);
+        var (tbDuration, tbPosition) = GetSessionTimelineSeconds(activeSession);
+        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon, tbDuration, tbPosition);
         UpdateTaskbarPlaybackProgress(activeSession);
+    }
+
+    internal void RefreshTaskbarPlaybackProgress() => UpdateTaskbarPlaybackProgress();
+
+    private static (double DurationSeconds, double PositionSeconds) GetSessionTimelineSeconds(MediaSession? session)
+    {
+        var timeline = session?.ControlSession?.GetTimelineProperties();
+        if (timeline == null)
+            return (-1, 0);
+
+        TimeSpan duration = timeline.MaxSeekTime > timeline.StartTime
+            ? timeline.MaxSeekTime - timeline.StartTime
+            : timeline.EndTime - timeline.StartTime;
+        TimeSpan position = timeline.Position - timeline.StartTime;
+
+        return (duration > TimeSpan.Zero ? duration.TotalSeconds : -1,
+                position > TimeSpan.Zero ? position.TotalSeconds : 0);
     }
 
     private void UpdateTaskbarPlaybackProgress(MediaSession? mediaSession = null)
@@ -834,8 +852,9 @@ public partial class MainWindow : MicaWindow
             var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(focusedSession.Id).Item2;
             BitmapHelper.GetDominantColors(1);
             var tbPlayback = focusedSession.ControlSession.GetPlaybackInfo();
+            var (tbDuration, tbPosition) = GetSessionTimelineSeconds(focusedSession);
 
-            taskbarWindow?.UpdateUi(tbSongInfo.Title, tbSongInfo.Artist, tbThumbnail, tbPlayback?.PlaybackStatus, tbPlayback?.Controls, mediaPlayerIcon);
+            taskbarWindow?.UpdateUi(tbSongInfo.Title, tbSongInfo.Artist, tbThumbnail, tbPlayback?.PlaybackStatus, tbPlayback?.Controls, mediaPlayerIcon, tbDuration, tbPosition);
         }
 
         UpdateTaskbarPlaybackProgress(focusedSession);
@@ -890,7 +909,8 @@ public partial class MainWindow : MicaWindow
         var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(currentActiveSession.Id).Item2;
         BitmapHelper.GetDominantColors(1);
 
-        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon);
+        var (tbDuration, tbPosition) = GetSessionTimelineSeconds(currentActiveSession);
+        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon, tbDuration, tbPosition);
         UpdateTaskbarPlaybackProgress(currentActiveSession);
 
         pauseOtherMediaSessionsIfNeeded(mediaSession);

@@ -107,7 +107,11 @@ public static class LocalizationManager
         ApplyFontFamily(culture);
 
         // if English, the default (en-US) is already loaded, so no need to add another dictionary
-        if (languageCode == "en") return;
+        if (languageCode == "en")
+        {
+            RefreshTaskbarLyricsLocalization();
+            return;
+        }
 
         // find the localization file path based on the first two letters of the language code
         string? localizationDictPath = $"Resources/Localization/Dictionary-{culture}.xaml";
@@ -156,6 +160,16 @@ public static class LocalizationManager
         // set minimum just in case if resources weren't loaded
         if (maxLength < 20)
             maxLength = 115; // 160 (default width) - 45 (estimated padding)
+
+        RefreshTaskbarLyricsLocalization();
+    }
+
+    private static void RefreshTaskbarLyricsLocalization()
+    {
+        if (Application.Current?.MainWindow is MainWindow mainWindow)
+        {
+            mainWindow.taskbarWindow?.TaskbarLyrics?.RefreshKaraokeMode();
+        }
     }
 
     private static void ApplyFlowDirection(string languageCode)

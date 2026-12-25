@@ -51,6 +51,7 @@ public partial class TaskbarWindow : Window
 
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
+    private readonly DispatcherTimer _lyricsPollTimer;
 
     public TaskbarWindow()
     {
@@ -76,6 +77,27 @@ public partial class TaskbarWindow : Window
         _timer.Interval = NormalUpdateInterval;
         _timer.Tick += (s, e) => UpdatePosition();
         _timer.Start();
+
+        _lyricsPollTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(500)
+        };
+        _lyricsPollTimer.Tick += (_, _) =>
+        {
+            if (_isClosing || MainWindow.ExplorerRestarting || MainWindow.DisplayChanging)
+                return;
+
+            if (SettingsManager.Current.TaskbarWidgetEnabled &&
+                SettingsManager.Current.TaskbarLyricsEnabled &&
+                TaskbarLyrics.HasVisibleLyrics)
+            {
+                _mainWindow?.RefreshTaskbarPlaybackProgress();
+            }
+            else
+            {
+                _lyricsPollTimer.Stop();
+            }
+        };
 
         Show();
     }
@@ -154,6 +176,26 @@ public partial class TaskbarWindow : Window
         SetupWindow();
         _mainWindow = (MainWindow)Application.Current.MainWindow;
         Widget.SetMainWindow(_mainWindow);
+        TaskbarLyrics.LayoutInvalidated += () =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!_isClosing &&
+                    SettingsManager.Current.TaskbarWidgetEnabled &&
+                    SettingsManager.Current.TaskbarLyricsEnabled &&
+                    TaskbarLyrics.HasVisibleLyrics)
+                {
+                    if (!_lyricsPollTimer.IsEnabled)
+                        _lyricsPollTimer.Start();
+                }
+                else
+                {
+                    _lyricsPollTimer.Stop();
+                }
+
+                UpdatePosition();
+            }, DispatcherPriority.Background);
+        };
     }
 
     private IntPtr GetSelectedTaskbarHandle(out bool isMainTaskbarSelected)
@@ -510,6 +552,7 @@ on_error:
 
             Widget.SetSmallTaskbarMode(isSmallTaskbar);
             TaskbarVisualizer.SetSmallTaskbarMode(isSmallTaskbar);
+            TaskbarLyrics.SetSmallTaskbarMode(isSmallTaskbar);
 
             // Following SetWindowPos will set the position relative to the parent window,
             // so those coordinates need to be converted.
@@ -527,8 +570,9 @@ on_error:
                      SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS | SWP_SHOWWINDOW);
             var wRect = PositionWidget(taskbarHandle, taskbarRect, dpiScale, isMainTaskbarSelected, isVertical);
             var vRect = PositionVisualizer(taskbarHandle, taskbarRect, dpiScale, isMainTaskbarSelected, isVertical);
+            var lRect = PositionLyrics(taskbarRect, dpiScale, isVertical, wRect, vRect);
 
-            UpdateWindowRegion(taskbarWindowHandle, wRect, vRect);
+            UpdateWindowRegion(taskbarWindowHandle, wRect, vRect, lRect);
 
             _lastSelectedMonitor = SettingsManager.Current.TaskbarWidgetSelectedMonitor;
         }
@@ -580,6 +624,8 @@ on_error:
 
         // Primary axis position (calculated per-case below)
         int primaryPos = 0;
+        bool lyricsActive = SettingsManager.Current.TaskbarLyricsEnabled && TaskbarLyrics.HasVisibleLyrics && !isVertical;
+        int lyricsPhysicalWidth = lyricsActive ? (int)(SettingsManager.Current.TaskbarLyricsWidth * dpiScale) : 0;
 
         switch (SettingsManager.Current.TaskbarWidgetPosition)
         {
@@ -588,6 +634,9 @@ on_error:
 
                 if (SettingsManager.Current.TaskbarVisualizerEnabled && SettingsManager.Current.TaskbarVisualizerPosition == 0)
                     primaryPos += (int)(TaskbarVisualizer.Width * dpiScale) + 4;
+
+                if (lyricsActive && SettingsManager.Current.TaskbarLyricsPosition == 0)
+                    primaryPos += lyricsPhysicalWidth + 4;
 
                 if (!SettingsManager.Current.TaskbarWidgetPadding)
                     break;
@@ -627,6 +676,12 @@ on_error:
                         primaryPos += (int)(TaskbarVisualizer.Width * dpiScale) / 2 + 4;
                     else
                         primaryPos -= (int)(TaskbarVisualizer.Width * dpiScale) / 2 - 4;
+
+                if (lyricsActive)
+                    if (SettingsManager.Current.TaskbarLyricsPosition == 0)
+                        primaryPos += lyricsPhysicalWidth / 2 + 4;
+                    else
+                        primaryPos -= lyricsPhysicalWidth / 2 - 4;
                 break;
 
             case 2: // near end (right for horizontal, bottom for vertical)
@@ -634,6 +689,9 @@ on_error:
                 {
                     if (SettingsManager.Current.TaskbarVisualizerEnabled && SettingsManager.Current.TaskbarVisualizerPosition == 1)
                         primaryPos -= (int)(TaskbarVisualizer.Width * dpiScale) - 4;
+
+                    if (lyricsActive && SettingsManager.Current.TaskbarLyricsPosition == 1)
+                        primaryPos -= lyricsPhysicalWidth + 4;
 
                     // Horizontal only: try to position next to native Widgets button on the end side
                     if (!isVertical && SettingsManager.Current.TaskbarWidgetPadding)
@@ -793,13 +851,57 @@ on_error:
         return new Rect(Canvas.GetLeft(TaskbarVisualizer) * dpiScale, Canvas.GetTop(TaskbarVisualizer) * dpiScale, rectW, rectH);
     }
 
-    public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
+    private Rect PositionLyrics(RECT taskbarRect, double dpiScale, bool isVertical, Rect wRect, Rect vRect)
+    {
+        if (!SettingsManager.Current.TaskbarLyricsEnabled || !TaskbarLyrics.HasVisibleLyrics || isVertical || wRect == Rect.Empty)
+        {
+            TaskbarLyrics.Visibility = Visibility.Collapsed;
+            return Rect.Empty;
+        }
+
+        TaskbarLyrics.Visibility = Visibility.Visible;
+        TaskbarLyrics.SetLogicalWidth(SettingsManager.Current.TaskbarLyricsWidth);
+
+        int taskbarHeight = taskbarRect.Bottom - taskbarRect.Top;
+        int physicalWidth = (int)(SettingsManager.Current.TaskbarLyricsWidth * dpiScale);
+        int physicalHeight = (int)(TaskbarLyrics.Height * dpiScale);
+        int crossPos = (taskbarHeight - physicalHeight) / 2;
+
+        int primaryPos;
+        if (SettingsManager.Current.TaskbarLyricsPosition == 0) // Left
+        {
+            double leftEdge = vRect != Rect.Empty ? Math.Min(wRect.Left, vRect.Left) : wRect.Left;
+            primaryPos = (int)leftEdge - physicalWidth - 4;
+        }
+        else // Right
+        {
+            double rightEdge = vRect != Rect.Empty ? Math.Max(wRect.Right, vRect.Right) : wRect.Right;
+            primaryPos = (int)rightEdge + 4;
+        }
+
+        Canvas.SetLeft(TaskbarLyrics, primaryPos / dpiScale);
+        Canvas.SetTop(TaskbarLyrics, crossPos / dpiScale);
+        return new Rect(primaryPos, crossPos, physicalWidth, physicalHeight);
+    }
+
+    public void UpdateUi(
+        string title,
+        string artist,
+        BitmapImage? icon,
+        GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus,
+        GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null,
+        ImageSource? mediaPlayerIcon = null,
+        double durationSeconds = -1,
+        double positionSeconds = 0)
     {
         // Check premium status - hide widget if not unlocked
         if ((!SettingsManager.Current.TaskbarWidgetEnabled || !SettingsManager.Current.IsPremiumUnlocked))
         {
             if (_timer.IsEnabled) // pause timer to save resources
                 _timer.Stop();
+
+            _lyricsPollTimer.Stop();
+            TaskbarLyrics.Stop();
 
             Dispatcher.Invoke(() =>
             {
@@ -859,6 +961,8 @@ on_error:
 
         // Delegate UI update to widget control
         Widget.UpdateUi(title, artist, icon, playbackStatus, playbackControls, mediaPlayerIcon);
+        bool isPlaying = playbackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        TaskbarLyrics.UpdateTrack(title, artist, durationSeconds, positionSeconds, isPlaying);
 
         // Update position after UI change
         Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
@@ -884,16 +988,22 @@ on_error:
         if (!SettingsManager.Current.TaskbarWidgetEnabled || !SettingsManager.Current.IsPremiumUnlocked)
         {
             Widget.StopPlaybackProgress();
+            TaskbarLyrics.Stop();
             return;
         }
 
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.BeginInvoke(() => Widget.UpdatePlaybackProgress(position, duration, lastUpdatedAt, isPlaying));
+            Dispatcher.BeginInvoke(() =>
+            {
+                Widget.UpdatePlaybackProgress(position, duration, lastUpdatedAt, isPlaying);
+                TaskbarLyrics.UpdatePlaybackProgress(position, duration, lastUpdatedAt, isPlaying);
+            });
             return;
         }
 
         Widget.UpdatePlaybackProgress(position, duration, lastUpdatedAt, isPlaying);
+        TaskbarLyrics.UpdatePlaybackProgress(position, duration, lastUpdatedAt, isPlaying);
     }
 
     private (bool, Rect) GetTaskbarXamlElementRect(IntPtr taskbarHandle, ref AutomationElement? elementCache, string elementName)
@@ -999,9 +1109,11 @@ on_error:
     {
         _isClosing = true;
         _timer.Stop();
+        _lyricsPollTimer.Stop();
         _autoHideTimer?.Stop();
         _autoHideTimer = null;
         Widget.StopPlaybackProgress();
+        TaskbarLyrics.Stop();
         _widgetElement = null;
         _trayElement = null;
         _taskbarFrameElement = null;
