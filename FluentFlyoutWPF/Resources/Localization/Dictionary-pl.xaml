@@ -308,4 +308,5 @@ Możesz pomóc w tworzeniu tłumaczeń na stronie</system:String>
     <system:String x:Key="ChangelogLoadFailedText">Nie udało się wczytać listy zmian. Sprawdź swoje połączenie z internetem i spróbuj ponownie.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Otwórz listę zmian online</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Przeglądaj wszystkie aktualizacje</system:String>
+    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumentalny</system:String>
 </ResourceDictionary>

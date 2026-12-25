@@ -316,4 +316,5 @@ Nota: Como um projeto de código aberto, esses recursos também estão disponív
     <system:String x:Key="ReviewPromptRate">Deixar uma avaliação</system:String>
     <system:String x:Key="ReviewPromptLater">Agora não</system:String>
     <system:String x:Key="LockKeysPositionTitle">Posição das teclas de bloqueio</system:String>
+    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumental</system:String>
 </ResourceDictionary>

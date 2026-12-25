@@ -1041,9 +1041,7 @@ public sealed partial class LyricsService
                 if (!string.IsNullOrWhiteSpace(krcBase64))
                 {
                     string? rawKrc = DecodeKrc(krcBase64);
-                    if (!string.IsNullOrWhiteSpace(rawKrc) &&
-                        !rawKrc.Contains("纯音乐", StringComparison.Ordinal) &&
-                        !rawKrc.Contains("请欣赏", StringComparison.Ordinal))
+                    if (!string.IsNullOrWhiteSpace(rawKrc))
                     {
                         var krcLines = ParseKrc(rawKrc);
                         if (krcLines.Count > 2)
@@ -1055,6 +1053,10 @@ public sealed partial class LyricsService
                                 Provider = "KuGou KRC",
                                 OriginalDurationSeconds = origDuration
                             };
+                        }
+                        if (IsInstrumentalNotice(rawKrc))
+                        {
+                            return CreateInstrumentalResult("KuGou", origDuration);
                         }
                     }
                 }
@@ -1082,21 +1084,57 @@ public sealed partial class LyricsService
             return null;
 
         string rawLrc = Encoding.UTF8.GetString(Convert.FromBase64String(contentBase64));
-        if (rawLrc.Contains("纯音乐", StringComparison.Ordinal) || rawLrc.Contains("请欣赏", StringComparison.Ordinal))
-            return null;
-
         string filtered = FilterKugouLrc(rawLrc);
         var lines = ParseLrc(filtered);
-        if (lines.Count <= 2)
-            return null;
-
-        return new LyricsResult
+        if (lines.Count > 2)
         {
-            Lines = lines,
-            IsSynced = true,
-            Provider = "KuGou",
-            OriginalDurationSeconds = origDuration
-        };
+            return new LyricsResult
+            {
+                Lines = lines,
+                IsSynced = true,
+                Provider = "KuGou",
+                OriginalDurationSeconds = origDuration
+            };
+        }
+
+        if (IsInstrumentalNotice(rawLrc))
+            return CreateInstrumentalResult("KuGou", origDuration);
+
+        return null;
+    }
+
+    private static LyricsResult CreateInstrumentalResult(string provider, double origDuration) => new()
+    {
+        Lines =
+        [
+            new(0, " "),
+            new(0.1, "纯音乐，请欣赏"),
+            new(9999, " ")
+        ],
+        IsSynced = true,
+        Provider = provider,
+        OriginalDurationSeconds = origDuration
+    };
+
+    public static bool IsInstrumentalNotice(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        if (text.Contains("纯音乐", StringComparison.Ordinal) ||
+            text.Contains("純音樂", StringComparison.Ordinal) ||
+            text.Contains("请欣赏", StringComparison.Ordinal) ||
+            text.Contains("請欣賞", StringComparison.Ordinal) ||
+            text.Contains("没有填词", StringComparison.Ordinal) ||
+            text.Contains("沒有填詞", StringComparison.Ordinal) ||
+            text.Contains("暂无歌词", StringComparison.Ordinal) ||
+            text.Contains("暫無歌詞", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        string stripped = text.Trim().Trim('[', ']', '(', ')', '♪', ' ', '\t', '\r', '\n');
+        return string.Equals(stripped, "instrumental", StringComparison.OrdinalIgnoreCase);
     }
 
     // -------------------------------------------------------------------------

@@ -331,4 +331,5 @@ You can help contribute translations on</System:String>
     <System:String x:Key="TaskbarLyricsResetOffset">Reset</System:String>
     <System:String x:Key="TaskbarLyricsKaraokeTitle">Word-by-Word Karaoke</System:String>
     <System:String x:Key="TaskbarLyricsKaraokeDescription">Fill each word smoothly as it is sung when word-synced lyrics are available</System:String>
+    <System:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumental</System:String>
 </ResourceDictionary>

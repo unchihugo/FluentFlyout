@@ -374,12 +374,16 @@ public partial class TaskbarLyricsControl : UserControl
         }
 
         // Preview the first DP-split karaoke page of the upcoming line so it matches what slides up.
-        if (SettingsManager.Current.TaskbarLyricsKaraokeEnabled && nextLine?.Words is { Count: > 0 })
+        if (SettingsManager.Current.TaskbarLyricsKaraokeEnabled && nextLine?.Words is { Count: > 0 } && !LyricsService.IsInstrumentalNotice(nextText))
         {
             var nextPages = BuildKaraokePages(nextLine.Words, nextLine.TimeSeconds + 5.0);
             if (nextPages.Count > 0)
                 nextText = nextPages[0].DisplayText;
         }
+
+        bool isInstrumentalCurrent = LyricsService.IsInstrumentalNotice(currentText);
+        currentText = ResolveDisplayText(currentText);
+        nextText = ResolveDisplayText(nextText);
 
         // During intro (before first real lyric line), show a music note and preview the first line.
         bool isIntroNote = false;
@@ -395,6 +399,7 @@ public partial class TaskbarLyricsControl : UserControl
         _suppressNextAnimation = false;
 
         bool useKaraoke = !isIntroNote
+            && !isInstrumentalCurrent
             && SettingsManager.Current.TaskbarLyricsKaraokeEnabled
             && activeLine?.Words is { Count: > 0 };
 
@@ -447,6 +452,12 @@ public partial class TaskbarLyricsControl : UserControl
             ResetTransitionTransforms();
         }
     }
+
+    private static string GetLocalizedInstrumentalText() =>
+        Application.Current?.TryFindResource("TaskbarLyricsInstrumentalText") as string ?? "♪ Instrumental";
+
+    private static string ResolveDisplayText(string text) =>
+        LyricsService.IsInstrumentalNotice(text) ? GetLocalizedInstrumentalText() : text;
 
     private static int FindActivePageIndex(List<KaraokePage> pages, double searchTime)
     {

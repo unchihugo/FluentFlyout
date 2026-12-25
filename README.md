@@ -33,6 +33,7 @@ FluentFlyout features smooth animations, blends with your system's color themes 
 - **"Up Next" flyout: shows what's next when a song ends**
 - **Lock Keys flyout: displays the status of lock keys at a glance**
 - **Taskbar widget: shows media info directly on the Windows taskbar**
+- **Taskbar lyrics (this fork): 2-line synced & word-by-word karaoke lyrics with auto-scaling — see [TASKBAR_LYRICS.md](TASKBAR_LYRICS.md)**
 - Native Windows-like design
 - Uses Fluent 2 components
 - Utilises Windows Mica blur

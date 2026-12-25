@@ -284,4 +284,5 @@ Môžete pomôcť s prekladmi na</system:String>
     <system:String x:Key="TaskbarWidgetScrollingTextLoopForeverDescription">Nekonečná slučka textu jedným smerom namiesto posúvania tam a späť.</system:String>
     <system:String x:Key="TaskbarWidgetScrollingTextSpeedTitle">Rýchlosť Posúvania</system:String>
     <system:String x:Key="TaskbarWidgetScrollingTextSpeedDescription">Rýchlosť, ktorou sa text posúva (pixel za sekundu). Predvolené: 20.</system:String>
+    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Inštrumentálna</system:String>
 </ResourceDictionary>

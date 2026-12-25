@@ -42,4 +42,5 @@
     <system:String x:Key="LockWindow_NumLock">நம் லாக்</system:String>
     <system:String x:Key="LockWindow_ScrollLock">ஸ்க்ரோல் லாக்</system:String>
     <system:String x:Key="LockWindow_InsertPressed">இன்சர்ட் அழுத்தப்பட்டது</system:String>
+    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ இசைக்கருவி மட்டும்</system:String>
 </ResourceDictionary>

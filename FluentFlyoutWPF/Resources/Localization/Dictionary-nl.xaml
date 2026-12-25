@@ -214,4 +214,5 @@ Opmerking: Aangezien dit een open-sourceproject is, zijn deze functies ook grati
     <system:String x:Key="LockKeysPositionTitle">Positie Toetsvergrendeling</system:String>
     <system:String x:Key="AcrylicBlurOpacityTitle">Ondoorzichtigheid Acrylvervaging</system:String>
     <system:String x:Key="AcrylicBlurOpacityDescription">Pas het doorkijkeffect aan voor Acrylische flyouts (standaard: 175)</system:String>
+    <system:String x:Key="TaskbarLyricsInstrumentalText">♪ Instrumentaal</system:String>
 </ResourceDictionary>
