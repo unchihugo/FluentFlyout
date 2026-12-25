@@ -44,7 +44,7 @@ public partial class TaskbarWindow : Window
     private int _lastAutomationMonitor = -1;
     private bool _positionUpdateInProgress;
     private bool _isClosing;
-    private static readonly TimeSpan NormalUpdateInterval = TimeSpan.FromMilliseconds(1500); // slow auto-update for display changes
+    private static readonly TimeSpan NormalUpdateInterval = TimeSpan.FromMilliseconds(800); // slower auto-update for display changes
     private static readonly TimeSpan RetryUpdateInterval = TimeSpan.FromMilliseconds(400);
     private readonly Dictionary<string, Task<(AutomationElement? Element, Rect Bounds)>> _pendingAutomationTasks = [];
     private readonly Dictionary<string, Rect> _automationBounds = [];
