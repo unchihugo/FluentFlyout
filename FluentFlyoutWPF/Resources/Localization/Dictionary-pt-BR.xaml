@@ -308,7 +308,7 @@ Nota: Como um projeto de código aberto, esses recursos também estão disponív
     <system:String x:Key="ChangelogLoadFailedText">Não foi possível carregar o registro de alterações. Verifique sua conexão e tente novamente.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Abrir registro de alterações online</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">Ver todas as atualizações</system:String>
-    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Modo de exibição da barra de progresso</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Exibir barra de progresso</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Escolha onde o progresso da reprodução aparece no widget da barra de tarefas</system:String>
     <system:String x:Key="PositionDefault">Padrão</system:String>
     <system:String x:Key="ReviewPromptTitle">Está gostando do FluentFlyout?</system:String>
@@ -318,4 +318,7 @@ Nota: Como um projeto de código aberto, esses recursos também estão disponív
     <system:String x:Key="LockKeysPositionTitle">Posição das teclas de bloqueio</system:String>
     <system:String x:Key="KeyboardHookFlyoutActivationDescription">Usa um gancho de teclado para ajudar a detectar as teclas de mídia e volume. Tente desativá-lo se causar problemas.</system:String>
     <system:String x:Key="KeyboardHookFlyoutActivationTitle">Ativar menus flutuantes com o gancho de teclado</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeNone">Nenhum</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeBottomLine">Linha inferior</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeCoverProgress">Progresso na capa</system:String>
 </ResourceDictionary>
