@@ -88,6 +88,10 @@ public partial class TaskbarWindow : Window
 
         // Don't wait for Loaded (it may be delayed after display changes): parent the widget to the taskbar right away.
         EnsureTaskbarChildStyle(source.Handle);
+
+        // Start fully clipped: CalculateAndSetPosition sizes the window to the whole taskbar before the
+        // widget region is known, and without a region it would swallow every taskbar click (#701).
+        SetEmptyWindowRegion(source.Handle);
     }
 
     private static bool ParentToTaskbar(IntPtr windowHandle, IntPtr taskbarHandle)
@@ -349,8 +353,20 @@ on_error:
 
 // All regions that were not sent without errors to SetWindowRgn must be destroyed manually
         DeleteObject(rgn);
-        if (SetWindowRgn(windowHandle, IntPtr.Zero, true) == 0)
+
+        // An empty region, not NULL: a NULL region means "no clipping", which would make the
+        // full-taskbar-sized window swallow every taskbar click (#701).
+        SetEmptyWindowRegion(windowHandle);
+    }
+
+    private static void SetEmptyWindowRegion(IntPtr windowHandle)
+    {
+        IntPtr emptyRgn = CreateRectRgn(0, 0, 0, 0);
+        if (SetWindowRgn(windowHandle, emptyRgn, true) == 0)
+        {
+            DeleteObject(emptyRgn);
             Logger.Error("Taskbar Widget error during window region reset.");
+        }
     }
 
     private void UpdatePosition()
