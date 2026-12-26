@@ -308,7 +308,7 @@
     <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">Отображает значок медиаплеера в правом нижнем углу обложки альбома</system:String>
     <system:String x:Key="ChangelogAllUpdatesTitle">Все обновления</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">Открыть список изменений</system:String>
-    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Режим отображения полосы перемотки</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">Отображение полосы прогресса</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">Выберите, где отображается прогресс воспроизведения в виджете на панели задач</system:String>
     <system:String x:Key="PositionDefault">По умолчанию</system:String>
     <system:String x:Key="LockKeysPositionTitle">Положение Клавиш-переключателей</system:String>
@@ -318,4 +318,7 @@
     <system:String x:Key="ReviewPromptMessage">Спасибо за поддержку FluentFlyout! Если вам нравится приложение, оставьте, пожалуйста, короткий отзыв в Microsoft Store — это очень поможет.</system:String>
     <system:String x:Key="KeyboardHookFlyoutActivationTitle">Активация всплывающих окон с помощью перехвата клавиш</system:String>
     <system:String x:Key="KeyboardHookFlyoutActivationDescription">Использует перехват нажатий клавиш для отслеживания кнопок мультимедиа и громкости. Попробуйте отключить эту функцию, если возникают проблемы.</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeNone">Нет</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeBottomLine">Линия снизу</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeCoverProgress">На обложке</system:String>
 </ResourceDictionary>
