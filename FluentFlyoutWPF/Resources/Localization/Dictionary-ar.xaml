@@ -18,12 +18,12 @@
     <system:String x:Key="FlyoutStayDurationTitle">مدة ظهور أداة التحكم</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(الافتراضي: 3000 مللي ثانية)</system:String>
     <system:String x:Key="BackgroundBlurTitle">تمويه الخلفية</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> أسفل اليسار</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> ‫أسفل منتصف</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> أسفل اليمين</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> الأعلى يساراً</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> الأعلى منتصف</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> الأعلى اليمين</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">أسفل يسار</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">أسفل منتصف</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">أسفل يمين</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">أعلى يسار</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">أعلى منتصف</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">أعلى يمين</system:String>
     <system:String x:Key="MillisecondsUnit">مللي ثانية</system:String>
     <system:String x:Key="MediaFlyoutAlwaysDisplay">دائماً ظاهرة</system:String>
     <system:String x:Key="CenterTitleArtistTitle">توسيط العنوان والفنان</system:String>
@@ -308,10 +308,17 @@
     <system:String x:Key="ChangelogLoadFailedText">لا يمكن تحميل السجل. تحقق من اتصالك وحاول مجددًا.</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">فتح سجلّ التغييرات على الإنترنت</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">عرض كل التحديثات</system:String>
-    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">شكل شريط العرض</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">عرض شريط التقدم</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">اختر مكان ظهور شريط التقدم على أداة شريط المهام</system:String>
     <system:String x:Key="PositionDefault">إفتراضي</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeNone">لا شيء</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeBottomLine">السطر السفلي</system:String>
     <system:String x:Key="ReviewPromptLater">ليس الآن</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeCoverProgress">التقدم على الغلاف</system:String>
+    <system:String x:Key="ReviewPromptTitle">هل أعجبك FluentFlyout؟</system:String>
+    <system:String x:Key="ReviewPromptMessage">شكرًا لدعمكم FluentFlyout! إذا كنتم تستمتعون بالبرنامج، فإن تقييمًا سريعًا على متجر Microsoft يساعدنا كثيرًا.</system:String>
+    <system:String x:Key="ReviewPromptRate">اترك تقييماً</system:String>
+    <system:String x:Key="LockKeysPositionTitle">موقع علامة زر "قفل الأزرار"</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">تفعيل النوافذ المنبثقة باستخدام "خطاف" لوحة المفاتيح</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">إستخدام تقنية ربط لوحة المفاتيح للمساعدة في اكتشاف أزرار مستوى الصوت والوسائط. قم بإيقاف تشغيلها إذا تسببت بمشاكل.</system:String>
 </ResourceDictionary>
