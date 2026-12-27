@@ -360,6 +360,13 @@ on_error:
     private static void SetEmptyWindowRegion(IntPtr windowHandle)
     {
         IntPtr emptyRgn = CreateRectRgn(0, 0, 0, 0);
+        if (emptyRgn == IntPtr.Zero)
+        {
+            // Passing a NULL region would unclip the window: keep the current one instead.
+            Logger.Error("Taskbar Widget error during CreateRectRgn for the empty region.");
+            return;
+        }
+
         if (SetWindowRgn(windowHandle, emptyRgn, true) == 0)
         {
             DeleteObject(emptyRgn);
