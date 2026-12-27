@@ -929,55 +929,7 @@ on_error:
                 return (cachedElement, cachedElement.Current.BoundingRectangle);
             });
             cache.PendingTask = queryTask;
-            _ = Task.Delay(5000).ContinueWith(_ =>
-            {
-                if (!queryTask.IsCompleted)
-                    Logger.Warn("Timeout querying taskbar XAML element: " + elementName);
-            }, TaskScheduler.Default);
-
-            // apply changed bounds as soon query is complete
-            _ = queryTask.ContinueWith(completedTask =>
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (_isClosing || _lastTaskbarHandle != taskbarHandle ||
-                        !_automationCache.TryGetValue(elementName, out var currentCache) ||
-                        !ReferenceEquals(currentCache, cache) ||
-                        !ReferenceEquals(cache.PendingTask, completedTask))
-                        return;
-
-                    Rect previousBounds = cache.Bounds;
-                    if (completedTask.Status == TaskStatus.RanToCompletion)
-                    {
-                        var result = completedTask.Result;
-                        if (result.FoundElement == null || result.FoundBounds == Rect.Empty)
-                        {
-                            cache.Element = null;
-                            cache.Bounds = Rect.Empty;
-                        }
-                        else
-                        {
-                            cache.Element = result.FoundElement;
-                            cache.Bounds = result.FoundBounds;
-                        }
-                    }
-                    else
-                    {
-                        Exception? error = completedTask.Exception?.GetBaseException();
-                        if (error != null)
-                            LogAutomationQueryError(error, elementName);
-                        else
-                            Logger.Warn("Taskbar XAML element query was canceled: " + elementName);
-
-                        cache.Element = null; // reset cache on error
-                        cache.Bounds = Rect.Empty;
-                    }
-
-                    cache.PendingTask = null;
-                    if (cache.Bounds != Rect.Empty && cache.Bounds != previousBounds)
-                        UpdatePosition();
-                });
-            }, TaskScheduler.Default);
+            _ = CompleteTaskbarAutomationQueryAsync(queryTask, taskbarHandle, elementName, cache);
 
             return cache.Bounds != Rect.Empty ? (true, cache.Bounds) : (false, Rect.Empty);
         }
@@ -990,12 +942,74 @@ on_error:
         }
     }
 
+    private async Task CompleteTaskbarAutomationQueryAsync(
+        Task<(AutomationElement? FoundElement, Rect FoundBounds)> queryTask,
+        IntPtr taskbarHandle,
+        string elementName,
+        AutomationElementCache cache)
+    {
+        (AutomationElement? FoundElement, Rect FoundBounds) result = (null, Rect.Empty);
+        Exception? error = null;
+
+        try
+        {
+            result = await queryTask.ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            error = ex;
+        }
+
+        try
+        {
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (_isClosing || _lastTaskbarHandle != taskbarHandle ||
+                    !_automationCache.TryGetValue(elementName, out var currentCache) ||
+                    !ReferenceEquals(currentCache, cache) ||
+                    !ReferenceEquals(cache.PendingTask, queryTask))
+                    return;
+
+                Rect previousBounds = cache.Bounds;
+                if (error == null)
+                {
+                    if (result.FoundElement == null || result.FoundBounds == Rect.Empty)
+                    {
+                        cache.Element = null;
+                        cache.Bounds = Rect.Empty;
+                    }
+                    else
+                    {
+                        cache.Element = result.FoundElement;
+                        cache.Bounds = result.FoundBounds;
+                    }
+                }
+                else
+                {
+                    LogAutomationQueryError(error, elementName);
+                    cache.Element = null; // reset cache on error
+                    cache.Bounds = Rect.Empty;
+                }
+
+                cache.PendingTask = null;
+                if (cache.Bounds != previousBounds)
+                    UpdatePosition();
+            });
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to process taskbar XAML element query result: " + elementName);
+        }
+    }
+
     private static void LogAutomationQueryError(Exception error, string elementName)
     {
         if (error is COMException comException)
             Logger.Warn(comException, "COM error retrieving taskbar XAML element Rect: " + elementName);
         else if (error is ElementNotAvailableException)
             Logger.Warn("Taskbar XAML element not available, resetting cache: " + elementName);
+        else if (error is OperationCanceledException)
+            Logger.Warn("Taskbar XAML element query was canceled: " + elementName);
         else
             Logger.Error(error, "Error retrieving taskbar XAML element Rect: " + elementName);
     }
