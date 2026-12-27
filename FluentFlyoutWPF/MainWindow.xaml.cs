@@ -1379,7 +1379,7 @@ public partial class MainWindow : MicaWindow
                             BackgroundImageStyle2.Source = croppedImage;
                             break;
                         case 3:
-                            BackgroundImageStyle3.Source = BitmapHelper.GetBlurredBackground(image);
+                            RefreshBlurredBackground();
                             break;
                     }
                 }
@@ -2170,7 +2170,7 @@ public partial class MainWindow : MicaWindow
     internal void RefreshBlurredBackground()
     {
         if (SettingsManager.Current.MediaFlyoutBackgroundBlur == 3)
-            BackgroundImageStyle3.Source = BitmapHelper.GetBlurredBackground(_songCover.Source);
+            BackgroundImageStyle3.Source = BitmapHelper.GetBlurredBackground(_songCover.Source, Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme() == Wpf.Ui.Appearance.ApplicationTheme.Light);
     }
 
     internal void ToggleBlur()
