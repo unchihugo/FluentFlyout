@@ -285,30 +285,30 @@ internal static class BitmapHelper
         return croppedBitmap;
     }
 
-    // the last ambient background, since the flyout asks for the same one every time it's shown or updated
-    private static (BitmapImage Thumbnail, bool IsLight, BitmapSource Background)? _lastAmbientBackground;
+    // the last blurred background, since the flyout asks for the same one every time it's shown or updated
+    private static (BitmapImage Thumbnail, bool IsLight, BitmapSource Background)? _lastBlurredBackground;
 
     /// <summary>
-    /// Gets the background image for a cover in the current app theme, see <see cref="CreateAmbientBackground"/>.
+    /// Gets the background image for a cover in the current app theme, see <see cref="CreateBlurredBackground"/>.
     /// Only call this from the UI thread.
     /// </summary>
     /// <param name="thumbnail">Thumbnail from <see cref="GetThumbnail"/></param>
     /// <returns>The background image, or null if there is no cover</returns>
-    internal static BitmapSource? GetAmbientBackground(BitmapImage? thumbnail)
+    internal static BitmapSource? GetBlurredBackground(BitmapImage? thumbnail)
     {
         if (thumbnail == null)
             return null;
 
         bool isLight = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Light;
-        if (_lastAmbientBackground is { } last && ReferenceEquals(last.Thumbnail, thumbnail) && last.IsLight == isLight)
+        if (_lastBlurredBackground is { } last && ReferenceEquals(last.Thumbnail, thumbnail) && last.IsLight == isLight)
             return last.Background;
 
         var cover = CropToSquare(thumbnail);
         if (cover == null)
             return null;
 
-        var background = CreateAmbientBackground(cover, isLight);
-        _lastAmbientBackground = (thumbnail, isLight, background);
+        var background = CreateBlurredBackground(cover, isLight);
+        _lastBlurredBackground = (thumbnail, isLight, background);
         return background;
     }
 
@@ -319,7 +319,7 @@ internal static class BitmapHelper
     /// </summary>
     /// <param name="cover">Square cover, see <see cref="CropToSquare"/></param>
     /// <param name="isLight">Whether the flyout uses the light theme</param>
-    private static BitmapSource CreateAmbientBackground(BitmapSource cover, bool isLight)
+    private static BitmapSource CreateBlurredBackground(BitmapSource cover, bool isLight)
     {
         const int gridSize = 32; // the cover is averaged down to this many cells per side
         const int width = 160, height = 64;

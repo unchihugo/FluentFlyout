@@ -1332,7 +1332,6 @@ public partial class MainWindow : MicaWindow
                 BackgroundImageStyle1.Visibility = SettingsManager.Current.MediaFlyoutBackgroundBlur == 1 ? Visibility.Visible : Visibility.Collapsed;
                 BackgroundImageStyle2.Visibility = SettingsManager.Current.MediaFlyoutBackgroundBlur == 2 ? Visibility.Visible : Visibility.Collapsed;
                 BackgroundImageStyle3.Visibility = SettingsManager.Current.MediaFlyoutBackgroundBlur == 3 ? Visibility.Visible : Visibility.Collapsed;
-                BackgroundImageStyle4.Visibility = SettingsManager.Current.MediaFlyoutBackgroundBlur == 4 ? Visibility.Visible : Visibility.Collapsed;
 
                 // color play/pause button
                 if (BitmapHelper.SavedDominantColors.Count > 0)
@@ -1380,10 +1379,7 @@ public partial class MainWindow : MicaWindow
                             BackgroundImageStyle2.Source = croppedImage;
                             break;
                         case 3:
-                            BackgroundImageStyle3.Source = croppedImage;
-                            break;
-                        case 4:
-                            BackgroundImageStyle4.Source = BitmapHelper.GetAmbientBackground(image);
+                            BackgroundImageStyle3.Source = BitmapHelper.GetBlurredBackground(image);
                             break;
                     }
                 }
@@ -2169,12 +2165,12 @@ public partial class MainWindow : MicaWindow
     }
 
     /// <summary>
-    /// Redraws the Style 4 background for the current theme, because its colors depend on it
+    /// Redraws the Style 3 background for the current theme, because its colors depend on it
     /// </summary>
-    internal void RefreshAmbientBackground()
+    internal void RefreshBlurredBackground()
     {
-        if (SettingsManager.Current.MediaFlyoutBackgroundBlur == 4)
-            BackgroundImageStyle4.Source = BitmapHelper.GetAmbientBackground(_songCover.Source);
+        if (SettingsManager.Current.MediaFlyoutBackgroundBlur == 3)
+            BackgroundImageStyle3.Source = BitmapHelper.GetBlurredBackground(_songCover.Source);
     }
 
     internal void ToggleBlur()

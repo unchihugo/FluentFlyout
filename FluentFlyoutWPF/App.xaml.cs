@@ -51,7 +51,7 @@ public partial class App : Application
             Dispatcher.InvokeAsync(() =>
             {
                 RefreshAcrylic();
-                (MainWindow as MainWindow)?.RefreshAmbientBackground();
+                (MainWindow as MainWindow)?.RefreshBlurredBackground();
             }, DispatcherPriority.Background);
 
         await ExperimentsService.GetExperimentsAsync();
