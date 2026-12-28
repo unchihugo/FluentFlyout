@@ -66,6 +66,7 @@ public partial class TaskbarWidgetControl : UserControl
     private bool _isVertical;
     private bool _isTaskbarOnLeft;
     private bool _isSmallTaskbar;
+    private bool _isLightTheme;
     private readonly DispatcherTimer _seekbarTimer;
     private TimeSpan _timelinePosition;
     private TimeSpan _timelineDuration;
@@ -440,16 +441,14 @@ public partial class TaskbarWidgetControl : UserControl
         PlayPauseButton.Foreground = foreground;
         NextButton.Foreground = foreground;
 
+        _isLightTheme = !isDark;
         UpdateBackgroundImage();
     }
 
     private void UpdateBackgroundImage()
     {
-        WindowsThemeDetector.GetWindowsTheme(out _, out var systemTheme);
-        bool isLight = systemTheme != WindowsThemeDetector.ThemeMode.Dark;
-
         BackgroundImage.Source = SettingsManager.Current.TaskbarWidgetBackgroundBlur
-            ? BitmapHelper.GetBlurredBackground(_songCover.Source, isLight)
+            ? BitmapHelper.GetBlurredBackground(_songCover.Source, _isLightTheme)
             : null;
     }
 
