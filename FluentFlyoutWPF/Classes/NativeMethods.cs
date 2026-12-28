@@ -66,6 +66,12 @@ public static partial class NativeMethods
     internal const int WM_DISPLAYCHANGE = 0x007E;
     internal const int WM_DPICHANGED = 0x02E0;
     internal const int WM_DPICHANGED_AFTERPARENT = 0x02E3;
+    internal const int WM_NCHITTEST = 0x0084;
+    internal const int HTTRANSPARENT = -1;
+    internal const int WM_NCMOUSEMOVE = 0x00A0;
+    internal const int WM_NCMBUTTONDBLCLK = 0x00AD;
+    internal const int WM_MOUSEFIRST = 0x0200;
+    internal const int WM_MOUSELAST = 0x020E;
 
     // SystemParametersInfo Actions
     internal const int SPI_SETWORKAREA = 0x002F;
@@ -83,6 +89,9 @@ public static partial class NativeMethods
     internal const int APPCOMMAND_MEDIA_PLAY_PAUSE = 14;
     internal const int FAPPCOMMAND_KEY = 0x0000;
     internal const int FAPPCOMMAND_OEM = 0x1000;
+
+    // WinEvent Hooks
+    internal const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
 
     #endregion
 
@@ -243,6 +252,7 @@ public static partial class NativeMethods
     internal delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     internal delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref RECT lprcMonitor, IntPtr dwData);
     internal delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+    internal delegate void WinEventProc(IntPtr hook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
 
     #endregion
 
@@ -284,6 +294,12 @@ public static partial class NativeMethods
 
     [LibraryImport("user32.dll", SetLastError = true)]
     internal static partial uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr lpdwProcessId);
+
+    [DllImport("user32.dll")]
+    internal static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr module, WinEventProc proc, uint processId, uint threadId, uint flags);
+
+    [DllImport("user32.dll")]
+    internal static extern bool UnhookWinEvent(IntPtr hook);
 
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

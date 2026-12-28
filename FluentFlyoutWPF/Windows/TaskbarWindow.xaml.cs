@@ -52,6 +52,12 @@ public partial class TaskbarWindow : Window
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
 
+    // keeps the widget attached to a moving taskbar -> SnapToTaskbar()
+    private WinEventProc? _taskbarMovedProc;
+    private IntPtr _taskbarMovedHook;
+    private DispatcherTimer? _snapTimer;
+    private POINT? _containerPos;
+
     public TaskbarWindow()
     {
         // Initialize WPF text services before the widget is parented to Explorer's taskbar.
@@ -105,6 +111,15 @@ public partial class TaskbarWindow : Window
 
     private IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (msg is WM_NCHITTEST or >= WM_NCMOUSEMOVE and <= WM_NCMBUTTONDBLCLK or >= WM_MOUSEFIRST and <= WM_MOUSELAST)
+        {
+            if (!GetTaskbarRevealedState(GetParent(hwnd)))
+            {
+                handled = true;
+                return msg == WM_NCHITTEST ? new IntPtr(HTTRANSPARENT) : IntPtr.Zero;
+            }
+        }
+
         if (msg is WM_DPICHANGED or WM_DPICHANGED_AFTERPARENT)
         {
             // WPF processes WM_DPICHANGED itself. Refresh placement after that layout
@@ -147,6 +162,22 @@ public partial class TaskbarWindow : Window
         }
 
         return IntPtr.Zero;
+    }
+
+    private bool GetTaskbarRevealedState(IntPtr taskbarHandle)
+    {
+        bool isFullyRevealed = false;
+        if (taskbarHandle != IntPtr.Zero && GetWindowRect(taskbarHandle, out RECT taskbarRect))
+        {
+            Rect monitorArea = MonitorUtil.GetMonitor(taskbarHandle).monitorArea;
+            isFullyRevealed = !monitorArea.IsEmpty
+                              && taskbarRect.Left >= monitorArea.Left
+                              && taskbarRect.Top >= monitorArea.Top
+                              && taskbarRect.Right <= monitorArea.Right
+                              && taskbarRect.Bottom <= monitorArea.Bottom;
+        }
+        Widget.IsHitTestVisible = isFullyRevealed;
+        return isFullyRevealed;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -280,6 +311,7 @@ public partial class TaskbarWindow : Window
     {
         _isClosing = true;
         _timer.Stop();
+        UnhookTaskbarMovement();
 
         try
         {
@@ -420,6 +452,8 @@ on_error:
 
             if (taskbarHandle != IntPtr.Zero && interop.Handle != IntPtr.Zero)
             {
+                GetTaskbarRevealedState(GetParent(interop.Handle));
+
                 Dispatcher.BeginInvoke(() =>
                 {
                     if (_isClosing || !IsWindow(taskbarHandle) || !IsWindow(interop.Handle))
@@ -449,6 +483,72 @@ on_error:
         _taskbarFrameElement = null;
         _pendingAutomationTasks.Clear();
         _automationBounds.Clear();
+        _containerPos = null;
+        HookTaskbarMovement(taskbarHandle);
+    }
+
+    // WPF's render thread reads a layered child's position in screen coordinates when a frame starts,
+    // and converts it back to parent coordinates when the frame is presented. If the taskbar moves in
+    // between, the present moves the widget back by the same distance. Child windows can't opt out,
+    // so put the window back whenever the taskbar moves.
+    private void HookTaskbarMovement(IntPtr taskbarHandle)
+    {
+        UnhookTaskbarMovement();
+
+        if (taskbarHandle == IntPtr.Zero)
+            return;
+
+        uint threadId = GetWindowThreadProcessId(taskbarHandle, IntPtr.Zero);
+        if (threadId == 0)
+            return;
+
+        _snapTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(20) };
+        _snapTimer.Tick += (s, e) =>
+        {
+            SnapToTaskbar();
+        };
+
+        _taskbarMovedProc = (_, _, hwnd, idObject, _, _, _) =>
+        {
+            if (hwnd != taskbarHandle || idObject != 0 /*OBJID_WINDOW*/)
+                return;
+
+            SnapToTaskbar();
+            _snapTimer?.Start();
+        };
+
+        _taskbarMovedHook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE,
+            IntPtr.Zero, _taskbarMovedProc, 0, threadId, 0 /*WINEVENT_OUTOFCONTEXT*/);
+
+        if (_taskbarMovedHook == IntPtr.Zero)
+            Logger.Warn("Failed to hook taskbar movement");
+    }
+
+    private void UnhookTaskbarMovement()
+    {
+        _snapTimer?.Stop();
+        _snapTimer = null;
+
+        if (_taskbarMovedHook != IntPtr.Zero)
+            UnhookWinEvent(_taskbarMovedHook);
+
+        _taskbarMovedHook = IntPtr.Zero;
+        _taskbarMovedProc = null;
+    }
+
+    private void SnapToTaskbar()
+    {
+        if (_isClosing || _containerPos is not POINT pos || MainWindow.ExplorerRestarting || MainWindow.DisplayChanging)
+            return;
+
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero || GetParent(handle) != _lastTaskbarHandle)
+            return;
+
+        GetTaskbarRevealedState(GetParent(handle));
+
+        // does nothing if the window hasn't drifted
+        SetWindowPos(handle, 0, pos.X, pos.Y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
     private void CalculateAndSetPosition(IntPtr taskbarHandle, IntPtr taskbarWindowHandle, bool isMainTaskbarSelected)
@@ -498,6 +598,16 @@ on_error:
                 GetWindowRect(taskbarHandle, out taskbarRect);
             }
 
+            GetWindowRect(taskbarHandle, out RECT taskbarHwndRect);
+            if (GetMaxRectEdgeDelta(taskbarRect, taskbarHwndRect) > 1)
+            {
+                // during taskbar auto-hide animation, UIA can return the previous frame bounds
+                // while the taskbar HWND has already moved. keep the child's existing position
+                // until both rectangles agree, instead of converting the stale screen position
+                // to a faulty taskbar-client offset.
+                return;
+            }
+
             int taskbarHeight = taskbarRect.Bottom - taskbarRect.Top;
             int taskbarWidth = taskbarRect.Right - taskbarRect.Left;
 
@@ -515,6 +625,7 @@ on_error:
             // so those coordinates need to be converted.
             POINT containerPos = new() { X = taskbarRect.Left, Y = taskbarRect.Top };
             ScreenToClient(taskbarHandle, ref containerPos);
+            _containerPos = containerPos;
 
             // Apply using SetWindowPos (Bypassing WPF layout engine).
             // HWND_TOP keeps this child window at the top of the taskbar's child z-order:
@@ -537,6 +648,10 @@ on_error:
             _positionUpdateInProgress = false;
         }
     }
+
+    private static int GetMaxRectEdgeDelta(RECT first, RECT second) => Math.Max(
+        Math.Max(Math.Abs(first.Left - second.Left), Math.Abs(first.Top - second.Top)),
+        Math.Max(Math.Abs(first.Right - second.Right), Math.Abs(first.Bottom - second.Bottom)));
 
     private Rect PositionWidget(IntPtr taskbarHandle, RECT taskbarRect, double dpiScale, bool isMainTaskbarSelected, bool isVertical)
     {
@@ -1001,6 +1116,7 @@ on_error:
         _timer.Stop();
         _autoHideTimer?.Stop();
         _autoHideTimer = null;
+        UnhookTaskbarMovement();
         Widget.StopPlaybackProgress();
         _widgetElement = null;
         _trayElement = null;
