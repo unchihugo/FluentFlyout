@@ -169,6 +169,7 @@ public partial class TaskbarWindow : Window
         }
         Widget.PauseTextMarquees(!isFullyRevealed);
         Widget.PauseHoverAnimations(!isFullyRevealed);
+        TaskbarVisualizer.PauseHoverAnimations(!isFullyRevealed);
         return isFullyRevealed;
     }
 

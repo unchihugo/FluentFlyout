@@ -46,8 +46,7 @@ public partial class TaskbarWidgetControl : UserControl
 
     private readonly double _scale = 0.9;
     private readonly int _nativeWidgetsPadding = 216;
-    private Storyboard? _hoverStoryboard;
-    private bool _hoverAnimationsPaused;
+    private readonly TaskbarHoverBehavior _hoverBehavior;
 
     // Cached width calculations
     private string _cachedTitleText = string.Empty;
@@ -101,12 +100,7 @@ public partial class TaskbarWidgetControl : UserControl
 
         SongImageBorder.SizeChanged += (_, _) => RefreshSeekbarProgress();
 
-        // for hover animation
-        if (MainBorder.Background is not SolidColorBrush)
-        {
-            MainBorder.Background = new SolidColorBrush(Colors.Transparent);
-            MainBorder.Background.Opacity = 0;
-        }
+        _hoverBehavior = new TaskbarHoverBehavior(MainBorder, TopBorder);
 
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
 
@@ -448,76 +442,14 @@ public partial class TaskbarWidgetControl : UserControl
         if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
 
         RefreshAppVolumeTooltip();
-
-        SolidColorBrush targetBackgroundBrush;
-        // hover effects with animations, hard-coded colors because I can't find the resource brushes
-        WindowsThemeDetector.GetWindowsTheme(out _, out var systemTheme);
-        bool isDark = systemTheme == WindowsThemeDetector.ThemeMode.Dark;
-
-        if (isDark)
-        { // dark mode
-            targetBackgroundBrush = new SolidColorBrush(Color.FromArgb(197, 255, 255, 255)) { Opacity = 0.075 };
-            TopBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(93, 255, 255, 255)) { Opacity = 0.25 };
-        }
-        else
-        { // light mode
-            targetBackgroundBrush = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255)) { Opacity = 0.6 };
-            TopBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(93, 255, 255, 255)) { Opacity = 1 };
-        }
-
-        // Animate background
-        var backgroundAnimation = new ColorAnimation
-        {
-            To = targetBackgroundBrush.Color,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-
-        var backgroundOpacityAnimation = new DoubleAnimation
-        {
-            To = targetBackgroundBrush.Opacity,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-
-        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
-        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
-
-        // rare case where background is not a SolidColorBrush after SetupWindow
-        if (MainBorder.Background is not SolidColorBrush)
-        {
-            MainBorder.Background = new SolidColorBrush(Colors.Transparent);
-            MainBorder.Background.Opacity = 0;
-        }
-
-        BeginHoverAnimation(backgroundAnimation, backgroundOpacityAnimation);
+        _hoverBehavior.OnMouseEnter();
     }
 
     private void Grid_MouseLeave(object sender, MouseEventArgs e)
     {
         if (string.IsNullOrEmpty(SongTitle.Text + SongArtist.Text)) return;
 
-        // Animate back to transparent
-        var backgroundAnimation = new ColorAnimation
-        {
-            To = Colors.Transparent,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-
-        var backgroundOpacityAnimation = new DoubleAnimation
-        {
-            To = 0,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-        };
-
-        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
-        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
-
-        BeginHoverAnimation(backgroundAnimation, backgroundOpacityAnimation);
-
-        TopBorder.BorderBrush = Brushes.Transparent;
+        _hoverBehavior.OnMouseLeave();
     }
 
     private void Grid_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -632,49 +564,7 @@ public partial class TaskbarWidgetControl : UserControl
 
     public void PauseHoverAnimations(bool isPaused)
     {
-        if (_hoverAnimationsPaused == isPaused)
-            return;
-
-        _hoverAnimationsPaused = isPaused;
-        if (_hoverStoryboard == null)
-            return;
-
-        if (isPaused)
-            _hoverStoryboard.Pause(MainBorder);
-        else
-            _hoverStoryboard.Resume(MainBorder);
-    }
-
-    private void BeginHoverAnimation(ColorAnimation colorAnimation, DoubleAnimation opacityAnimation)
-    {
-        if (MainBorder.Background is not SolidColorBrush backgroundBrush)
-        {
-            MainBorder.Background = new SolidColorBrush(Colors.Transparent) { Opacity = 0 };
-            backgroundBrush = (SolidColorBrush)MainBorder.Background;
-        }
-
-        colorAnimation.From = backgroundBrush.Color;
-        opacityAnimation.From = backgroundBrush.Opacity;
-
-        _hoverStoryboard?.Remove(MainBorder);
-
-        Storyboard storyboard = new();
-        AddHoverAnimation(storyboard, colorAnimation,
-            new PropertyPath("(0).(1)", Border.BackgroundProperty, SolidColorBrush.ColorProperty));
-        AddHoverAnimation(storyboard, opacityAnimation,
-            new PropertyPath("(0).(1)", Border.BackgroundProperty, SolidColorBrush.OpacityProperty));
-
-        _hoverStoryboard = storyboard;
-        storyboard.Begin(MainBorder, HandoffBehavior.SnapshotAndReplace, true);
-        if (_hoverAnimationsPaused)
-            storyboard.Pause(MainBorder);
-    }
-
-    private void AddHoverAnimation(Storyboard storyboard, AnimationTimeline animation, PropertyPath propertyPath)
-    {
-        Storyboard.SetTarget(animation, MainBorder);
-        Storyboard.SetTargetProperty(animation, propertyPath);
-        storyboard.Children.Add(animation);
+        _hoverBehavior.SetPaused(isPaused);
     }
 
     public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
