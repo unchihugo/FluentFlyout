@@ -478,6 +478,9 @@ public partial class TaskbarWidgetControl : UserControl
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
 
+        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
+        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
+
         // rare case where background is not a SolidColorBrush after SetupWindow
         if (MainBorder.Background is not SolidColorBrush)
         {
@@ -507,6 +510,9 @@ public partial class TaskbarWidgetControl : UserControl
             Duration = TimeSpan.FromMilliseconds(200),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
         };
+
+        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
+        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
 
         MainBorder.Background?.BeginAnimation(SolidColorBrush.ColorProperty, backgroundAnimation);
         MainBorder.Background?.BeginAnimation(SolidColorBrush.OpacityProperty, backgroundOpacityAnimation);
@@ -831,6 +837,9 @@ public partial class TaskbarWidgetControl : UserControl
                 Duration = TimeSpan.FromMilliseconds(msDuration),
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
             };
+
+            Timeline.SetDesiredFrameRate(opacityAnimation, 30);
+            Timeline.SetDesiredFrameRate(translateAnimation, 30);
 
             // Apply animations
             SongInfoStackPanel.BeginAnimation(OpacityProperty, opacityAnimation);

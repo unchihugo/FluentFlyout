@@ -111,6 +111,9 @@ public partial class TaskbarVisualizerControl : UserControl
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
 
+        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
+        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
+
         // rare case where background is not a SolidColorBrush after SetupWindow
         if (MainBorder.Background is not SolidColorBrush)
         {
@@ -140,6 +143,9 @@ public partial class TaskbarVisualizerControl : UserControl
             Duration = TimeSpan.FromMilliseconds(200),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
         };
+
+        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
+        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
 
         MainBorder.Background?.BeginAnimation(SolidColorBrush.ColorProperty, backgroundAnimation);
         MainBorder.Background?.BeginAnimation(SolidColorBrush.OpacityProperty, backgroundOpacityAnimation);
