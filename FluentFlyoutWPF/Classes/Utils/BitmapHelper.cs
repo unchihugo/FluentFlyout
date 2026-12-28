@@ -285,40 +285,41 @@ internal static class BitmapHelper
         return croppedBitmap;
     }
 
-    // the last blurred background, since the flyout asks for the same one every time it's shown or updated
-    private static (BitmapImage Thumbnail, bool IsLight, BitmapSource Background)? _lastBlurredBackground;
+    // the blurred backgrounds made from each thumbnail, by whether they're for the light theme, since the flyout and the taskbar widget ask for the same ones on every update
+    private static readonly ConditionalWeakTable<BitmapImage, Dictionary<bool, BitmapSource>> _blurredBackgrounds = new();
 
     /// <summary>
-    /// Gets the background image for a cover in the current app theme, see <see cref="CreateBlurredBackground"/>.
+    /// Gets the background image for a cover, see <see cref="CreateBlurredBackground"/>.
     /// Only call this from the UI thread.
     /// </summary>
     /// <param name="thumbnail">Thumbnail from <see cref="GetThumbnail"/></param>
+    /// <param name="isLight">Whether the background is shown on a light theme</param>
     /// <returns>The background image, or null if there is no cover</returns>
-    internal static BitmapSource? GetBlurredBackground(BitmapImage? thumbnail)
+    internal static BitmapSource? GetBlurredBackground(BitmapImage? thumbnail, bool isLight)
     {
         if (thumbnail == null)
             return null;
 
-        bool isLight = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Light;
-        if (_lastBlurredBackground is { } last && ReferenceEquals(last.Thumbnail, thumbnail) && last.IsLight == isLight)
-            return last.Background;
+        var backgrounds = _blurredBackgrounds.GetOrCreateValue(thumbnail);
+        if (backgrounds.TryGetValue(isLight, out var cachedBackground))
+            return cachedBackground;
 
         var cover = CropToSquare(thumbnail);
         if (cover == null)
             return null;
 
         var background = CreateBlurredBackground(cover, isLight);
-        _lastBlurredBackground = (thumbnail, isLight, background);
+        backgrounds[isLight] = background;
         return background;
     }
 
     /// <summary>
     /// Spreads a cover's colors into a soft, wide background image that fades to the right, meant to be stretched
-    /// over the flyout. The blur and the fade are calculated in floating point and only rounded once at the end,
+    /// over the flyout or the taskbar widget. The blur and the fade are calculated in floating point and only rounded once at the end,
     /// which keeps dark gradients free of visible stripes.
     /// </summary>
     /// <param name="cover">Square cover, see <see cref="CropToSquare"/></param>
-    /// <param name="isLight">Whether the flyout uses the light theme</param>
+    /// <param name="isLight">Whether the background is shown on a light theme</param>
     private static BitmapSource CreateBlurredBackground(BitmapSource cover, bool isLight)
     {
         const int gridSize = 32; // the cover is averaged down to this many cells per side
