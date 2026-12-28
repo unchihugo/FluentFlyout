@@ -111,15 +111,6 @@ public partial class TaskbarWindow : Window
 
     private IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg is WM_NCHITTEST or >= WM_NCMOUSEMOVE and <= WM_NCMBUTTONDBLCLK or >= WM_MOUSEFIRST and <= WM_MOUSELAST)
-        {
-            if (!GetTaskbarRevealedState(GetParent(hwnd)))
-            {
-                handled = true;
-                return msg == WM_NCHITTEST ? new IntPtr(HTTRANSPARENT) : IntPtr.Zero;
-            }
-        }
-
         if (msg is WM_DPICHANGED or WM_DPICHANGED_AFTERPARENT)
         {
             // WPF processes WM_DPICHANGED itself. Refresh placement after that layout
@@ -176,8 +167,8 @@ public partial class TaskbarWindow : Window
                               && taskbarRect.Right <= monitorArea.Right
                               && taskbarRect.Bottom <= monitorArea.Bottom;
         }
-        Widget.IsHitTestVisible = isFullyRevealed;
-        Widget.SetMarqueesPaused(!isFullyRevealed);
+        Widget.PauseTextMarquees(!isFullyRevealed);
+        Widget.PauseHoverAnimations(!isFullyRevealed);
         return isFullyRevealed;
     }
 
@@ -600,7 +591,7 @@ on_error:
             }
 
             GetWindowRect(taskbarHandle, out RECT taskbarHwndRect);
-            if (GetMaxRectEdgeDelta(taskbarRect, taskbarHwndRect) > 1)
+            if (GetMaxRectEdgeDelta(taskbarRect, taskbarHwndRect) > 8)
             {
                 // during taskbar auto-hide animation, UIA can return the previous frame bounds
                 // while the taskbar HWND has already moved. keep the child's existing position

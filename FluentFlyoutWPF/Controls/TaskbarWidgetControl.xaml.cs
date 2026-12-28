@@ -46,6 +46,8 @@ public partial class TaskbarWidgetControl : UserControl
 
     private readonly double _scale = 0.9;
     private readonly int _nativeWidgetsPadding = 216;
+    private Storyboard? _hoverStoryboard;
+    private bool _hoverAnimationsPaused;
 
     // Cached width calculations
     private string _cachedTitleText = string.Empty;
@@ -488,8 +490,7 @@ public partial class TaskbarWidgetControl : UserControl
             MainBorder.Background.Opacity = 0;
         }
 
-        MainBorder.Background.BeginAnimation(SolidColorBrush.ColorProperty, backgroundAnimation);
-        MainBorder.Background.BeginAnimation(SolidColorBrush.OpacityProperty, backgroundOpacityAnimation);
+        BeginHoverAnimation(backgroundAnimation, backgroundOpacityAnimation);
     }
 
     private void Grid_MouseLeave(object sender, MouseEventArgs e)
@@ -514,8 +515,7 @@ public partial class TaskbarWidgetControl : UserControl
         Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
         Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
 
-        MainBorder.Background?.BeginAnimation(SolidColorBrush.ColorProperty, backgroundAnimation);
-        MainBorder.Background?.BeginAnimation(SolidColorBrush.OpacityProperty, backgroundOpacityAnimation);
+        BeginHoverAnimation(backgroundAnimation, backgroundOpacityAnimation);
 
         TopBorder.BorderBrush = Brushes.Transparent;
     }
@@ -624,10 +624,57 @@ public partial class TaskbarWidgetControl : UserControl
         _artistMarquee.Update(_actualArtist, SongArtistContainer.Width, isEnabled, speed, loopForever, _cachedArtistWidth);
     }
 
-    public void SetMarqueesPaused(bool isPaused)
+    public void PauseTextMarquees(bool isPaused)
     {
         _titleMarquee.SetPaused(isPaused);
         _artistMarquee.SetPaused(isPaused);
+    }
+
+    public void PauseHoverAnimations(bool isPaused)
+    {
+        if (_hoverAnimationsPaused == isPaused)
+            return;
+
+        _hoverAnimationsPaused = isPaused;
+        if (_hoverStoryboard == null)
+            return;
+
+        if (isPaused)
+            _hoverStoryboard.Pause(MainBorder);
+        else
+            _hoverStoryboard.Resume(MainBorder);
+    }
+
+    private void BeginHoverAnimation(ColorAnimation colorAnimation, DoubleAnimation opacityAnimation)
+    {
+        if (MainBorder.Background is not SolidColorBrush backgroundBrush)
+        {
+            MainBorder.Background = new SolidColorBrush(Colors.Transparent) { Opacity = 0 };
+            backgroundBrush = (SolidColorBrush)MainBorder.Background;
+        }
+
+        colorAnimation.From = backgroundBrush.Color;
+        opacityAnimation.From = backgroundBrush.Opacity;
+
+        _hoverStoryboard?.Remove(MainBorder);
+
+        Storyboard storyboard = new();
+        AddHoverAnimation(storyboard, colorAnimation,
+            new PropertyPath("(0).(1)", Border.BackgroundProperty, SolidColorBrush.ColorProperty));
+        AddHoverAnimation(storyboard, opacityAnimation,
+            new PropertyPath("(0).(1)", Border.BackgroundProperty, SolidColorBrush.OpacityProperty));
+
+        _hoverStoryboard = storyboard;
+        storyboard.Begin(MainBorder, HandoffBehavior.SnapshotAndReplace, true);
+        if (_hoverAnimationsPaused)
+            storyboard.Pause(MainBorder);
+    }
+
+    private void AddHoverAnimation(Storyboard storyboard, AnimationTimeline animation, PropertyPath propertyPath)
+    {
+        Storyboard.SetTarget(animation, MainBorder);
+        Storyboard.SetTargetProperty(animation, propertyPath);
+        storyboard.Children.Add(animation);
     }
 
     public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
