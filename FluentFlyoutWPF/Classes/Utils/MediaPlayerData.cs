@@ -5,7 +5,8 @@ using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Management;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Media;
@@ -164,7 +165,8 @@ public static class MediaPlayerData
 
 
     /// <summary>
-    /// One WMI query for all processes; protected ones simply have no ExecutablePath.
+    /// Process snapshot via Toolhelp32 + QueryFullProcessImageName; protected processes
+    /// fail the OpenProcess precheck and are skipped without exceptions.
     /// </summary>
     private static ProcessInfo[] GetProcessInfos()
     {
@@ -176,27 +178,44 @@ public static class MediaPlayerData
 #endif
 
         var infos = new List<ProcessInfo>();
-        try
+        IntPtr snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snapshot == IntPtr.Zero)
         {
-            using var searcher = new ManagementObjectSearcher(
-                @"root\cimv2", "SELECT ProcessId, Name, ExecutablePath FROM Win32_Process");
-            using var results = searcher.Get();
-            foreach (ManagementObject result in results)
-            {
-                try
-                {
-                    var path = result["ExecutablePath"] as string;
-                    var name = result["Name"] as string;
-                    if (path == null || name == null) continue;
-                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
-                    infos.Add(new ProcessInfo((int)(uint)result["ProcessId"], name, path));
-                }
-                catch { }
-            }
+            Logger.Warn("CreateToolhelp32Snapshot failed, process snapshot will be empty");
         }
-        catch (Exception ex)
+        else
         {
-            Logger.Warn(ex, "Failed to query processes via WMI");
+            try
+            {
+                var entry = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32>() };
+                if (Process32First(snapshot, ref entry))
+                {
+                    do
+                    {
+                        IntPtr handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, false, (int)entry.th32ProcessID);
+                        if (handle == IntPtr.Zero) continue;
+                        try
+                        {
+                            var path = new StringBuilder(2048);
+                            int capacity = path.Capacity; // [in,out]: input is the buffer capacity
+                            if (QueryFullProcessImageName(handle, 0, path, ref capacity))
+                            {
+                                string name = entry.szExeFile;
+                                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+                                infos.Add(new ProcessInfo((int)entry.th32ProcessID, name, path.ToString(0, capacity)));
+                            }
+                        }
+                        finally
+                        {
+                            CloseHandle(handle);
+                        }
+                    } while (Process32Next(snapshot, ref entry));
+                }
+            }
+            finally
+            {
+                CloseHandle(snapshot);
+            }
         }
 
         processInfos = infos.ToArray();
