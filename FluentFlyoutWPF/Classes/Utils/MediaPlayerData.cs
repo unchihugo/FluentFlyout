@@ -273,17 +273,28 @@ public static class MediaPlayerData
     }
 
     /// <summary>
-    /// Finds a shell-registered app's process: exact exe path, else display-name match.
+    /// Finds a shell-registered app's process: exact exe path (playing instance first), else display-name match.
     /// </summary>
     private static ProcessInfo? FindProcessForRegisteredApp(string? executablePath, string appName)
     {
         ProcessInfo? nameMatch = null;
         bool nameMatchExact = false;
+        ProcessInfo? pathMatch = null;
+
+        // multi-process apps: among exact path matches prefer the playing instance
+        var activeAudioPids = GetActiveAudioSessionPids();
 
         foreach (var process in GetProcessInfos())
         {
             if (executablePath != null && string.Equals(process.Path, executablePath, StringComparison.OrdinalIgnoreCase))
-                return process;
+            {
+                bool better = pathMatch == null
+                    || (activeAudioPids.Contains(process.Pid) && !activeAudioPids.Contains(pathMatch.Pid))
+                    || (!activeAudioPids.Contains(process.Pid) && !activeAudioPids.Contains(pathMatch.Pid)
+                        && HasWindow(process.Pid) && !HasWindow(pathMatch.Pid));
+                if (better) pathMatch = process;
+                continue;
+            }
 
             bool exact = string.Equals(process.Name, appName, StringComparison.OrdinalIgnoreCase);
             if (exact && (nameMatch == null || !nameMatchExact))
@@ -301,7 +312,7 @@ public static class MediaPlayerData
             }
         }
 
-        return nameMatch;
+        return pathMatch ?? nameMatch;
     }
 
     public static int? GetAndCacheProcessId(string mediaPlayerId)
