@@ -67,6 +67,7 @@ public partial class MainWindow : MicaWindow
     private readonly int _seekbarUpdateInterval = 300;
     private readonly Timer _positionTimer;
     private bool _isActive;
+    private bool _screenAwakeHeld;
     private bool _isDragging;
     private bool _isHiding = true;
 
@@ -187,6 +188,8 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
+
+        UpdateScreenAwakeState();
 
         InitializeHeadsetControls();
 
@@ -818,6 +821,7 @@ public partial class MainWindow : MicaWindow
         Logger.Debug("Playback state changed: " + mediaSession.Id + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
 #endif     
         pauseOtherMediaSessionsIfNeeded(mediaSession);
+        UpdateScreenAwakeState();
 
         var focusedSession = GetActiveMediaSession();
         if (focusedSession == null)
@@ -852,6 +856,8 @@ public partial class MainWindow : MicaWindow
     private int previousMediaPropertyThumbnail = 0;
     private void MediaManager_OnAnyMediaPropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionMediaProperties mediaProperties)
     {
+        UpdateScreenAwakeState();
+
         // sometimes mediaSession.ControlSession can be null
         if (mediaSession.ControlSession == null)
             return;
@@ -948,6 +954,8 @@ public partial class MainWindow : MicaWindow
 
     private void MediaManager_OnAnyTimelinePropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties timelineProperties)
     {
+        UpdateScreenAwakeState();
+
         if (GetActiveMediaSession() is not { } session || session.Id != mediaSession.Id) return;
 
         UpdateTaskbarPlaybackProgress(session);
@@ -975,6 +983,7 @@ public partial class MainWindow : MicaWindow
         {
             SettingsManager.Current.PinnedSessionId = string.Empty;
         }
+        UpdateScreenAwakeState();
         UpdateTaskbar();
     }
 
@@ -1631,6 +1640,49 @@ public partial class MainWindow : MicaWindow
         }
     }
 
+    // holds a display power request while media plays; setting: KeepScreenOnDuringPlayback
+    public void UpdateScreenAwakeState()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.Invoke(UpdateScreenAwakeState);
+            return;
+        }
+
+        // media and timeline events refresh the request while playing
+        SetScreenAwake(IsAnySessionPlaying() && SettingsManager.Current.KeepScreenOnDuringPlayback);
+    }
+
+    private bool IsAnySessionPlaying()
+    {
+        // any playing session keeps the request
+        foreach (var session in mediaManager.CurrentMediaSessions.Values)
+        {
+            if (!IsSessionAllowed(session)) continue;
+            try
+            {
+                if (session.ControlSession.GetPlaybackInfo()?.PlaybackStatus
+                    == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) return true;
+            }
+            catch
+            {
+            }
+        }
+
+        return false;
+    }
+
+    private void SetScreenAwake(bool on)
+    {
+        if (on == _screenAwakeHeld) return;
+
+        _screenAwakeHeld = on;
+        SetThreadExecutionState(on ? ES_CONTINUOUS | ES_DISPLAY_REQUIRED : ES_CONTINUOUS);
+#if DEBUG
+        Logger.Debug($"Screen awake request {(on ? "held" : "released")}");
+#endif
+    }
+
     private void CleanupResources()
     {
         // try saving settings before exiting if window is still open
@@ -1651,6 +1703,8 @@ public partial class MainWindow : MicaWindow
             _isCleaningUp = true;
             _displayRefreshTimer.Stop();
             _displayRefreshTimer.Tick -= DisplayRefreshTimer_Tick;
+
+            SetScreenAwake(false);
 
             // unsubscribe from events
             mediaManager.OnAnyMediaPropertyChanged -= MediaManager_OnAnyMediaPropertyChanged;
