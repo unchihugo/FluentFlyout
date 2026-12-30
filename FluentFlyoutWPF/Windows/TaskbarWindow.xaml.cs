@@ -43,6 +43,7 @@ public partial class TaskbarWindow : Window
     private IntPtr _lastTaskbarHandle;
     private int _lastAutomationMonitor = -1;
     private bool _positionUpdateInProgress;
+    private volatile bool _taskbarMovementInProgress;
     private bool _isClosing;
     private static readonly TimeSpan NormalUpdateInterval = TimeSpan.FromMilliseconds(500); // slow auto-update for display changes
     private static readonly TimeSpan RetryUpdateInterval = TimeSpan.FromMilliseconds(400);
@@ -82,7 +83,7 @@ public partial class TaskbarWindow : Window
         DataContext = SettingsManager.Current;
 
         _taskbarLocationChangeCallback = OnTaskbarLocationChanged;
-        _taskbarSnapTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(20) };
+        _taskbarSnapTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(10) };
         _taskbarSnapTimer.Tick += (_, _) => SnapToTaskbar();
         _taskbarMovementQuietTimer = new DispatcherTimer { Interval = TaskbarMovementQuietPeriod };
         _taskbarMovementQuietTimer.Tick += (_, _) =>
@@ -90,7 +91,9 @@ public partial class TaskbarWindow : Window
             _taskbarMovementQuietTimer.Stop();
             SnapToTaskbar();
             _taskbarSnapTimer.Stop();
+            _taskbarMovementInProgress = false;
             SetTaskbarAnimationsPaused(false);
+            UpdatePosition();
         };
 
         _timer = new DispatcherTimer();
@@ -182,6 +185,7 @@ public partial class TaskbarWindow : Window
             if (_isClosing || hwnd != _taskbarMovementTaskbarHandle)
                 return;
 
+            _taskbarMovementInProgress = true;
             SetTaskbarAnimationsPaused(true);
             SnapToTaskbar();
             if (_containerPos.HasValue)
@@ -189,6 +193,8 @@ public partial class TaskbarWindow : Window
             _taskbarMovementQuietTimer.Stop();
             _taskbarMovementQuietTimer.Start();
         }, DispatcherPriority.Background);
+
+        _taskbarMovementInProgress = true;
     }
 
     private void SetTaskbarAnimationsPaused(bool isPaused)
@@ -235,6 +241,7 @@ public partial class TaskbarWindow : Window
         }
 
         _taskbarMovementTaskbarHandle = IntPtr.Zero;
+        _taskbarMovementInProgress = false;
         _containerPos = null;
         SetTaskbarAnimationsPaused(false);
     }
@@ -460,7 +467,7 @@ on_error:
 
     private void UpdatePosition()
     {
-        if (_isClosing || MainWindow.ExplorerRestarting || MainWindow.DisplayChanging)
+        if (_isClosing || _taskbarMovementInProgress || MainWindow.ExplorerRestarting || MainWindow.DisplayChanging)
             return;
 
         // Check premium status before allowing widget to be displayed
@@ -530,7 +537,7 @@ on_error:
             {
                 Dispatcher.BeginInvoke(() =>
                 {
-                    if (_isClosing || !IsWindow(taskbarHandle) || !IsWindow(interop.Handle))
+                    if (_isClosing || _taskbarMovementInProgress || !IsWindow(taskbarHandle) || !IsWindow(interop.Handle))
                         return;
 
                     CalculateAndSetPosition(taskbarHandle, interop.Handle, isMainTaskbarSelected);
@@ -566,7 +573,7 @@ on_error:
     {
         // Prevent overlapping updates - if a previous update is still running
         // (e.g. waiting for an automation query timeout), skip this tick.
-        if (_positionUpdateInProgress)
+        if (_positionUpdateInProgress || _taskbarMovementInProgress)
             return;
         _positionUpdateInProgress = true;
 
@@ -579,7 +586,11 @@ on_error:
             if (dpiScale <= 0 || !IsWindow(taskbarHandle) || !IsWindow(taskbarWindowHandle))
                 return;
 
-            // Get Taskbar dimensions
+            // Get the current native taskbar bounds. UI Automation can return cached frame
+            // bounds while its asynchronous refresh is still running.
+            if (!GetWindowRect(taskbarHandle, out RECT nativeTaskbarRect))
+                return;
+
             RECT taskbarRect;
 
             if (!SettingsManager.Current.LegacyTaskbarWidthEnabled)
@@ -587,7 +598,7 @@ on_error:
                 // first, try to find the Taskbar.TaskbarFrame element in the XAML
                 // this should give us the actual bounds of the taskbar, excluding invisible margins on some Windows configurations
                 (bool success, Rect result) = GetTaskbarFrameRect(taskbarHandle);
-                if (success)
+                if (success && IsTaskbarFrameRectCurrent(result, nativeTaskbarRect))
                 {
                     taskbarRect = new RECT
                     {
@@ -599,24 +610,15 @@ on_error:
                 }
                 else
                 {
-                    // fallback to GetWindowRect if we fail to get the frame bounds for some reason
-                    GetWindowRect(taskbarHandle, out taskbarRect);
+                    // Fall back to the current HWND bounds if UI Automation has no fresh frame yet.
+                    // This keeps a stale, cached frame rectangle from shrinking or displacing the widget.
+                    taskbarRect = nativeTaskbarRect;
                 }
             }
             else
             {
                 // legacy method - GetWindowRect on the entire taskbar, which includes invisible margins on some Windows configurations
-                GetWindowRect(taskbarHandle, out taskbarRect);
-            }
-
-            GetWindowRect(taskbarHandle, out RECT taskbarHwndRect);
-            if (GetMaxRectEdgeDelta(taskbarRect, taskbarHwndRect) > 0)
-            {
-                // during taskbar auto-hide animation, UIA can return the previous frame bounds
-                // while the taskbar HWND has already moved. keep the child's existing position
-                // until both rectangles agree, instead of converting the stale screen position
-                // to a faulty taskbar-client offset.
-                return;
+                taskbarRect = nativeTaskbarRect;
             }
 
             int taskbarHeight = taskbarRect.Bottom - taskbarRect.Top;
@@ -660,9 +662,25 @@ on_error:
         }
     }
 
-    private static int GetMaxRectEdgeDelta(RECT first, RECT second) => Math.Max(
-        Math.Max(Math.Abs(first.Left - second.Left), Math.Abs(first.Top - second.Top)),
-        Math.Max(Math.Abs(first.Right - second.Right), Math.Abs(first.Bottom - second.Bottom)));
+    private static bool IsTaskbarFrameRectCurrent(Rect frameRect, RECT nativeTaskbarRect)
+    {
+        double nativeWidth = nativeTaskbarRect.Right - nativeTaskbarRect.Left;
+        double nativeHeight = nativeTaskbarRect.Bottom - nativeTaskbarRect.Top;
+        if (frameRect.IsEmpty || frameRect.Width <= 0 || frameRect.Height <= 0 || nativeWidth <= 0 || nativeHeight <= 0)
+            return false;
+
+        bool isVertical = nativeHeight > nativeWidth;
+        double nativeCrossSize = isVertical ? nativeWidth : nativeHeight;
+        double frameCrossSize = isVertical ? frameRect.Width : frameRect.Height;
+        if (frameCrossSize < nativeCrossSize * 0.75 || frameCrossSize > nativeCrossSize * 1.25)
+            return false;
+
+        double overlapCrossSize = isVertical
+            ? Math.Min(frameRect.Right, nativeTaskbarRect.Right) - Math.Max(frameRect.Left, nativeTaskbarRect.Left)
+            : Math.Min(frameRect.Bottom, nativeTaskbarRect.Bottom) - Math.Max(frameRect.Top, nativeTaskbarRect.Top);
+
+        return overlapCrossSize >= Math.Min(frameCrossSize, nativeCrossSize) * 0.5;
+    }
 
     private Rect PositionWidget(IntPtr taskbarHandle, RECT taskbarRect, double dpiScale, bool isMainTaskbarSelected, bool isVertical)
     {
