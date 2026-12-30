@@ -67,6 +67,7 @@ public partial class TaskbarWidgetControl : UserControl
     private bool _isVertical;
     private bool _isTaskbarOnLeft;
     private bool _isSmallTaskbar;
+    private bool _isLightTheme;
     private readonly DispatcherTimer _seekbarTimer;
     private TimeSpan _timelinePosition;
     private TimeSpan _timelineDuration;
@@ -435,6 +436,16 @@ public partial class TaskbarWidgetControl : UserControl
         PreviousButton.Foreground = foreground;
         PlayPauseButton.Foreground = foreground;
         NextButton.Foreground = foreground;
+
+        _isLightTheme = !isDark;
+        UpdateBackgroundImage();
+    }
+
+    private void UpdateBackgroundImage()
+    {
+        BackgroundImage.Source = SettingsManager.Current.TaskbarWidgetBackgroundBlur
+            ? BitmapHelper.GetBlurredBackground(_songCover.Source, _isLightTheme)
+            : null;
     }
 
     private void Grid_MouseEnter(object sender, MouseEventArgs e)
@@ -700,7 +711,6 @@ public partial class TaskbarWidgetControl : UserControl
                     SongImage.Opacity = 1;
                 }
                 _songCover.Source = icon;
-                BackgroundImage.Source = icon;
                 SongImageBorder.Margin = new Thickness(0, 0, 0, 0); // align image better when cover is present
             }
             else
@@ -708,7 +718,6 @@ public partial class TaskbarWidgetControl : UserControl
                 SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
                 SongImagePlaceholder.Visibility = Visibility.Visible;
                 _songCover.Source = null;
-                BackgroundImage.Source = null;
             }
 
             bool showMediaPlayerIcon = SettingsManager.Current.TaskbarWidgetShowMediaPlayerIcon
@@ -723,7 +732,7 @@ public partial class TaskbarWidgetControl : UserControl
                 ? Visibility.Visible
                 : Visibility.Collapsed;
             SongInfoStackPanel.Visibility = _isVertical ? Visibility.Collapsed : Visibility.Visible;
-            BackgroundImage.Visibility = SettingsManager.Current.TaskbarWidgetBackgroundBlur ? Visibility.Visible : Visibility.Collapsed;
+            UpdateBackgroundImage();
 
             // on top of XAML visibility binding (XAML binding only hides when disabled in settings)
             ControlsStackPanel.Visibility = SettingsManager.Current.TaskbarWidgetControlsEnabled
