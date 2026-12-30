@@ -1807,8 +1807,8 @@ public partial class MainWindow : MicaWindow
         var monitors = MonitorUtil.GetMonitors();
         if (monitors.Count == 0)
         {
-            Logger.Warn($"Display environment refresh skipped because no monitors were found ({reason})");
-            _ = RecreateTaskbarWindowAfterDelayAsync();
+            Logger.Warn($"Display environment refresh skipped because no monitors were found ({reason}); retrying");
+            ScheduleDisplayEnvironmentRefresh(reason);
             return;
         }
 
