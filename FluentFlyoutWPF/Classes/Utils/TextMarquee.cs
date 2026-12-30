@@ -133,7 +133,6 @@ internal sealed class TextMarquee
             RepeatBehavior = RepeatBehavior.Forever
         };
 
-        Timeline.SetDesiredFrameRate(animation, 30);
         AddAnimation(_textBlock,
             new PropertyPath("(0).(1)", UIElement.RenderTransformProperty, TranslateTransform.XProperty), animation);
     }
@@ -152,7 +151,6 @@ internal sealed class TextMarquee
         TimeSpan totalCycle = TimeSpan.FromSeconds(PauseSeconds + durationSeconds + PauseSeconds + durationSeconds + PauseSeconds);
 
         var animation = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(animation, 30);
         animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         animation.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(waitStart)));
         animation.KeyFrames.Add(new LinearDoubleKeyFrame(-scrollDistance, KeyTime.FromTimeSpan(scrollEnd)));
@@ -167,7 +165,6 @@ internal sealed class TextMarquee
         TimeSpan fadeTime = TimeSpan.FromMilliseconds(Math.Min(300, durationSeconds * 1000 / 2.0));
 
         var leftColorAnim = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(leftColorAnim, 30);
         leftColorAnim.KeyFrames.Add(new DiscreteColorKeyFrame(SolidWhite, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(SolidWhite, KeyTime.FromTimeSpan(waitStart)));
         leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(TransparentWhite, KeyTime.FromTimeSpan(waitStart + fadeTime)));
@@ -176,7 +173,6 @@ internal sealed class TextMarquee
         leftColorAnim.KeyFrames.Add(new LinearColorKeyFrame(SolidWhite, KeyTime.FromTimeSpan(totalCycle)));
 
         var rightColorAnim = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(rightColorAnim, 30);
         rightColorAnim.KeyFrames.Add(new DiscreteColorKeyFrame(TransparentWhite, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(TransparentWhite, KeyTime.FromTimeSpan(scrollEnd - fadeTime)));
         rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(SolidWhite, KeyTime.FromTimeSpan(scrollEnd)));

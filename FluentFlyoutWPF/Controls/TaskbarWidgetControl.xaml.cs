@@ -785,9 +785,6 @@ public partial class TaskbarWidgetControl : UserControl
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
             };
 
-            Timeline.SetDesiredFrameRate(opacityAnimation, 30);
-            Timeline.SetDesiredFrameRate(translateAnimation, 30);
-
             // Apply animations
             SongInfoStackPanel.BeginAnimation(OpacityProperty, opacityAnimation);
             TranslateTransform translateTransform = new();
@@ -899,8 +896,6 @@ internal sealed class TaskbarHoverBehavior
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
 
-        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
-        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
         BeginHoverAnimation(backgroundAnimation, backgroundOpacityAnimation);
     }
 
@@ -921,8 +916,6 @@ internal sealed class TaskbarHoverBehavior
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
         };
 
-        Timeline.SetDesiredFrameRate(backgroundAnimation, 30);
-        Timeline.SetDesiredFrameRate(backgroundOpacityAnimation, 30);
         BeginHoverAnimation(backgroundAnimation, backgroundOpacityAnimation);
 
         _topBorder.BorderBrush = Brushes.Transparent;
