@@ -123,7 +123,7 @@ https://github.com/user-attachments/assets/bfc7666f-1d59-4cbf-8d15-3855671cb147
 
 ### 멋진 기여자 팀에게 감사드립니다!
 <a href="https://github.com/unchihugo/fluentflyout/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1" />
+  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1&columns=16&max=200" />
 </a>
 
 ## 지속 가능성 및 Microsoft Store 💰

@@ -111,7 +111,7 @@ Katkıda bulunmak isteyen herkes için kapımız açık! Başlamak için [CONTRI
 
 ### Harika katkıda bulunan ekibimize teşekkürler!
 <a href="https://github.com/unchihugo/fluentflyout/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1" />
+  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1&columns=16&max=200" />
 </a>
 
 ## Sürdürülebilirlik & Microsoft Store 💰

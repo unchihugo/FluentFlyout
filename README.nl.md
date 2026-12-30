@@ -101,7 +101,7 @@ Voel u vrij om op welke manier dan ook bij te dragen! Bekijk [CONTRIBUTING.md](h
 
 ### Bedankt aan ons geweldige team van bijdragers!
 <a href="https://github.com/unchihugo/fluentflyout/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1" />
+  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1&columns=16&max=200" />
 </a>
 
 ## Credits 🙌

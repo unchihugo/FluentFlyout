@@ -19,11 +19,8 @@
             MouseWheel="MainBorder_MouseWheel"
             ClipToBounds="True">
         <Grid>
-            <Image x:Name="BackgroundImage" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" Opacity="0.4">
-                <Image.Effect>
-                    <BlurEffect Radius="80" />
-                </Image.Effect>
-            </Image>
+            <!-- already blurred and faded by BitmapHelper.CreateBlurredBackground, so no BlurEffect here -->
+            <Image x:Name="BackgroundImage" Stretch="Fill" Opacity="0.5" IsHitTestVisible="False" FlowDirection="{Binding FlowDirection}"/>
             <Border Name="TopBorder" BorderThickness="0,1.25,0,0" CornerRadius="5" Margin="0,0,0,1.25">
                 <Grid Name="MainGrid" HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0,0.5">
                     <Grid.RenderTransform>
@@ -32,7 +29,8 @@
                     <StackPanel Name="MainStackPanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Width="Auto" Margin="4,0,-100,0">
                         <Grid x:Name="SongImageBorder" Width="36" Height="36" Panel.ZIndex="2" >
                             <!-- its own grid, so FantCover can put the cover and the player icon on whole pixels together: SetVerticalMode turns SongImageBorder -->
-                            <Grid x:Name="SongImageContent">
+                            <!-- left to right in RTL too, so the cover and player icon are not mirrored and the icon stays on its cutout -->
+                            <Grid x:Name="SongImageContent" FlowDirection="LeftToRight">
                                 <Border x:Name="AlbumArtBorder" Panel.ZIndex="2" CornerRadius="5" ClipToBounds="True">
                                     <Border.Background>
                                         <ImageBrush x:Name="SongImage" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />

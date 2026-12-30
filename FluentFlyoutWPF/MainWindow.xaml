@@ -155,16 +155,8 @@
                     </RadialGradientBrush>
                 </Image.OpacityMask>
             </Image>
-            <Image x:Name="BackgroundImageStyle3" Stretch="UniformToFill" Opacity="0.3" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
-                <Image.RenderTransform>
-                    <TransformGroup>
-                        <ScaleTransform ScaleX="1.2" ScaleY="1.2"/>
-                    </TransformGroup>
-                </Image.RenderTransform>
-                <Image.Effect>
-                    <BlurEffect Radius="50"/>
-                </Image.Effect>
-            </Image>
+            <!-- already blurred and faded by BitmapHelper.CreateBlurredBackground, so no BlurEffect or OpacityMask here -->
+            <Image x:Name="BackgroundImageStyle3" Stretch="Fill" Opacity="0.5" IsHitTestVisible="False" FlowDirection="{Binding FlowDirection}" Visibility="Collapsed"/>
 
             <Grid>
                 <Grid.RowDefinitions>
@@ -172,7 +164,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Margin="10" Orientation="Horizontal">
-                        <Border Name="SongImageBorder" CornerRadius="4" Margin="0" ClipToBounds="True" Width="82" Height="82">
+                        <Border Name="SongImageBorder" CornerRadius="4" Margin="0" ClipToBounds="True" Width="82" Height="82" FlowDirection="LeftToRight">
                             <ui:SymbolIcon Name="SongImagePlaceholder" Symbol="MusicNote220" FontSize="40" Filled="True" Foreground="{DynamicResource MicaWPF.Brushes.SystemAccentColorSecondary}" Visibility="Collapsed" />
                             <Border.Background>
                                 <ImageBrush x:Name="SongImage" Stretch="UniformToFill"/>
@@ -242,7 +234,7 @@
                                             VerticalAlignment="Center"
                                             Click="MediaIdButton_Click">
                                 <StackPanel Orientation="Horizontal" Margin="4,0">
-                                    <Image x:Name="MediaIdIcon" Width="14" Height="14"/>
+                                    <Image x:Name="MediaIdIcon" Width="14" Height="14" FlowDirection="LeftToRight"/>
                                     <TextBlock Name="MediaId" VerticalAlignment="Center" FontSize="10" Width="Auto" MaxWidth="48" Margin="4,0,0,0" FontWeight="Regular" Opacity="0.5" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </ui:SplitButton>

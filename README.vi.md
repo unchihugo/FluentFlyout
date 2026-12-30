@@ -109,7 +109,7 @@ Nếu bạn muốn hỗ trợ dịch thuật, vui lòng truy cập [trang Weblat
 
 ### Cảm ơn đội ngũ những người đóng góp tuyệt vời của chúng tôi!
 <a href="https://github.com/unchihugo/fluentflyout/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1" />
+  <img src="https://contrib.rocks/image?repo=unchihugo/fluentflyout&anon=1&columns=16&max=200" />
 </a>
 
 <a id="tính-bền-vững-microsoft-store" name="tính-bền-vững-microsoft-store"></a>

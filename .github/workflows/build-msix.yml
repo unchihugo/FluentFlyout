@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: microsoft-store-publish-9N45NSM4TNBP
@@ -89,10 +90,103 @@ jobs:
           Copy-Item ".github\build-files\README.txt" "$outDir\"
 
       - name: Upload artifact
+        id: upload-artifact
         uses: actions/upload-artifact@v7
         with:
           name: FluentFlyout_${{ env.APP_VERSION }}_${{ env.PLATFORM }}_${{ matrix.configuration == 'GitHub Release' && 'Installer' || 'Release' }}
           path: InstallerOutput\
+
+      - name: Download GitHub Release artifact archive
+        if: matrix.configuration == 'GitHub Release'
+        id: installer-package
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $archiveName = "FluentFlyout_$($env:APP_VERSION)_x64_Installer.zip"
+          $archivePath = Join-Path $env:GITHUB_WORKSPACE $archiveName
+          $artifactId = '${{ steps.upload-artifact.outputs.artifact-id }}'
+          if ([string]::IsNullOrWhiteSpace($artifactId)) {
+            throw 'Upload artifact did not return an artifact ID.'
+          }
+
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            'X-GitHub-Api-Version' = '2022-11-28'
+          }
+          $artifactUrl = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/actions/artifacts/$artifactId/zip"
+          Invoke-RestMethod `
+            -Uri $artifactUrl `
+            -Headers $headers `
+            -OutFile $archivePath `
+            -MaximumRetryCount 5 `
+            -RetryIntervalSec 2
+
+          if (-not (Test-Path -LiteralPath $archivePath -PathType Leaf) -or
+              (Get-Item -LiteralPath $archivePath).Length -eq 0) {
+            throw "Downloaded installer artifact archive is empty: $archivePath"
+          }
+
+          $archive = [IO.Compression.ZipFile]::OpenRead($archivePath)
+          try {
+            $entries = @($archive.Entries.FullName |
+              ForEach-Object { $_.Replace('\', '/') })
+            if ($entries | Where-Object {
+              $_ -eq 'InstallerOutput' -or $_ -like 'InstallerOutput/*'
+            }) {
+              throw 'Installer archive must not contain an enclosing InstallerOutput directory.'
+            }
+            foreach ($expected in @(
+              'FluentFlyout_Installer.bat'
+              'README.txt'
+            )) {
+              if ($entries -notcontains $expected) {
+                throw "Installer archive is missing $expected at its root."
+              }
+            }
+            if (-not ($entries | Where-Object { $_ -like 'SystemFiles/*' })) {
+              throw 'Installer archive is missing SystemFiles content.'
+            }
+          }
+          finally {
+            $archive.Dispose()
+          }
+
+          "name=$archiveName" >> $env:GITHUB_OUTPUT
+          "path=$archivePath" >> $env:GITHUB_OUTPUT
+
+      - name: Upload GitHub Release installer to R2
+        if: matrix.configuration == 'GitHub Release'
+        shell: pwsh
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:AWS_ACCESS_KEY_ID) -or
+              [string]::IsNullOrWhiteSpace($env:AWS_SECRET_ACCESS_KEY)) {
+            throw 'R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY must be configured.'
+          }
+
+          aws configure set default.s3.addressing_style path
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Failed to configure path-style S3 addressing.'
+          }
+
+          aws s3api put-object `
+            --bucket 'fluentflyout-storage' `
+            --key '${{ steps.installer-package.outputs.name }}' `
+            --body '${{ steps.installer-package.outputs.path }}' `
+            --endpoint-url 'https://bdbd9fa67c136313826a8595e4f5cd82.r2.cloudflarestorage.com' `
+            --content-type 'application/zip' `
+            --no-cli-pager
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Failed to upload the installer archive to Cloudflare R2.'
+          }
 
       - name: Setup Microsoft Store CLI
         if: matrix.configuration == 'Release'

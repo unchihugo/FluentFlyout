@@ -98,7 +98,8 @@ public partial class MainWindow
                 {
                     Source = appIcon,
                     Width = 16,
-                    Height = 16
+                    Height = 16,
+                    FlowDirection = FlowDirection.LeftToRight
                 };
             }
 

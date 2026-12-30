@@ -308,7 +308,7 @@
     <system:String x:Key="ChangelogLoadFailedText">无法加载更新日志。请检查您的网络连接并重试。</system:String>
     <system:String x:Key="ChangelogOpenOnlineButton">在浏览器中打开更新日志</system:String>
     <system:String x:Key="ChangelogViewAllUpdatesButton">查看所有更新</system:String>
-    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">进度条显示模式</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">显示进度条</system:String>
     <system:String x:Key="TaskbarWidgetSeekbarModeDescription">选择播放进度条显示在任务栏小组件上的何处</system:String>
     <system:String x:Key="PositionDefault">默认</system:String>
     <system:String x:Key="LockKeysPositionTitle">键盘锁定键浮窗位置</system:String>
@@ -316,4 +316,9 @@
     <system:String x:Key="ReviewPromptRate">留下评价</system:String>
     <system:String x:Key="ReviewPromptTitle">喜欢 FluentFlyout 吗？</system:String>
     <system:String x:Key="ReviewPromptMessage">感谢你支持 FluentFlyout！如果你喜欢它，可以在 Microsoft Store 留下一个简短评价，这对我们帮助很大。</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">使用键盘钩子激活浮窗</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">使用键盘钩子来辅助检测媒体控制按键和音量按键。如果这个功能出现问题，请关闭它。</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeNone">无</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeBottomLine">底部线条</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeCoverProgress">封面进度条</system:String>
 </ResourceDictionary>
