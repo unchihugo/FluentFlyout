@@ -31,6 +31,23 @@ public static class MediaPlayerData
     private static DateTime lastCacheTime = DateTime.MinValue;
     private const int CACHE_DURATION_SECONDS = 5;
 
+    private static readonly HashSet<string> NonInformativeIdSegments = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "com", "org", "net", "app", "github", "exe", "desktop", "client",
+        "windows", "win32", "win64", "x64", "x86", "electron", "www", "web", "inc", "ltd"
+    };
+
+    private static Process[] GetCachedProcesses()
+    {
+        if (cachedProcesses == null || (DateTime.Now - lastCacheTime).TotalSeconds > CACHE_DURATION_SECONDS)
+        {
+            cachedProcesses = Process.GetProcesses();
+            lastCacheTime = DateTime.Now;
+        }
+
+        return cachedProcesses;
+    }
+
     public static (string, ImageSource?) GetAndCacheMediaPlayerData(string mediaPlayerId)
     {
         if (mediaPlayerCache.TryGetValue(mediaPlayerId, out var cachedInfo)
@@ -43,33 +60,50 @@ public static class MediaPlayerData
         string mediaTitle = mediaPlayerId;
         ImageSource? mediaIcon = null;
 
-        // get sanitized media title name
-        string[] mediaSessionIdVariants = mediaPlayerId.Split('.');
-
-        // remove common non-informative substrings
-        var variants = mediaSessionIdVariants.Select(variant =>
-            variant.Replace("com", "", StringComparison.OrdinalIgnoreCase)
-                   .Replace("github", "", StringComparison.OrdinalIgnoreCase)
-                   .Replace("exe", "", StringComparison.OrdinalIgnoreCase)
-                   .Trim()
-        ).Where(variant => !string.IsNullOrWhiteSpace(variant)).ToList();
-
-        // add original id to the end of the array to ensure at least one variant
-        variants.Add(mediaPlayerId);
-        if (variants.Any(v => v.Contains("MicrosoftEdge", StringComparison.OrdinalIgnoreCase)
-            || v.Equals("MSEdge", StringComparison.OrdinalIgnoreCase)
-            || v.EndsWith("!MSEdge", StringComparison.OrdinalIgnoreCase))) variants.Add("msedge");
-
-        Process[] processes;
-
-        // use cache to avoid frequent process enumeration
-        if (cachedProcesses == null || (DateTime.Now - lastCacheTime).TotalSeconds > CACHE_DURATION_SECONDS)
+        // Resolve registered AUMIDs via shell:AppsFolder first (same authoritative source
+        // as the native Windows media flyout). This avoids fuzzy process-path collisions
+        // such as "ru.yandex.desktop.music" matching RustDesk ("ru") or Telegram Desktop ("desktop").
+        var (shellTitle, shellIcon, shellTargetPath) = ResolveViaAppsFolder(mediaPlayerId);
+        if (shellTitle != null && (!string.IsNullOrWhiteSpace(shellTargetPath) || shellIcon != null))
         {
-            cachedProcesses = Process.GetProcesses();
-            lastCacheTime = DateTime.Now;
+            int shellProcessId = FindProcessIdForShellApp(shellTargetPath, shellTitle);
+            Logger.Debug("MediaPlayerData: '{0}' resolved via shell:AppsFolder to '{1}' (pid {2})",
+                mediaPlayerId, shellTitle, shellProcessId);
+
+            mediaPlayerCache[mediaPlayerId] = new CachedMediaPlayerInfo
+            {
+                Title = shellTitle,
+                Icon = shellIcon,
+                ProcessId = shellProcessId,
+                ProcessIdCheckedAt = DateTime.UtcNow
+            };
+
+            return (shellTitle, shellIcon);
         }
 
-        processes = cachedProcesses;
+        // get sanitized media title name
+        string[] mediaSessionIdVariants = mediaPlayerId.Split(['.', '!'], StringSplitOptions.RemoveEmptyEntries);
+
+        // remove short TLD/country codes and common non-informative segments
+        var variants = mediaSessionIdVariants
+            .Select(segment => segment.Trim())
+            .Where(segment => segment.Length >= 3 && !NonInformativeIdSegments.Contains(segment))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // add original id to the end of the array to ensure at least one variant
+        if (!variants.Contains(mediaPlayerId, StringComparer.OrdinalIgnoreCase))
+        {
+            variants.Add(mediaPlayerId);
+        }
+
+        if (mediaSessionIdVariants.Any(v => v.Contains("MicrosoftEdge", StringComparison.OrdinalIgnoreCase)
+            || v.Equals("MSEdge", StringComparison.OrdinalIgnoreCase)))
+        {
+            variants.Add("msedge");
+        }
+
+        Process[] processes = GetCachedProcesses();
 
         var processData = processes.Select(p =>
             {
@@ -86,8 +120,11 @@ public static class MediaPlayerData
                     if (mainModule == null) return null;
 
                     string path = mainModule.FileName;
+                    string exeName = System.IO.Path.GetFileNameWithoutExtension(path);
+                    bool isExeNameMatch = variants.Any(v => exeName.Contains(v, StringComparison.OrdinalIgnoreCase));
+                    int matchCount = variants.Count(v => path.Contains(v, StringComparison.OrdinalIgnoreCase));
 
-                    if (isExactMatch || variants.Any(v => path.Contains(v, StringComparison.OrdinalIgnoreCase)))
+                    if (isExactMatch || matchCount > 0)
                     {
                         // prioritize the FileDescription for a user-friendly name
                         // fall back to MainWindowTitle if the description is empty
@@ -95,7 +132,15 @@ public static class MediaPlayerData
                                         ? mainModule.FileVersionInfo.FileDescription
                                         : p.MainWindowTitle;
 
-                        return new { Title = title, Path = path, ProcessId = p.Id, IsExactMatch = isExactMatch };
+                        return new
+                        {
+                            Title = title,
+                            Path = path,
+                            ProcessId = p.Id,
+                            IsExactMatch = isExactMatch,
+                            IsExeNameMatch = isExeNameMatch,
+                            MatchCount = matchCount
+                        };
                     }
                 }
                 catch (System.ComponentModel.Win32Exception)
@@ -108,26 +153,29 @@ public static class MediaPlayerData
                 }
                 return null;
             })
-            .OrderByDescending(data => data != null && data.IsExactMatch)
-            .FirstOrDefault(data => data != null); // use first result
+            .Where(data => data != null)
+            .OrderByDescending(data => data!.IsExactMatch)
+            .ThenByDescending(data => data!.IsExeNameMatch)
+            .ThenByDescending(data => data!.MatchCount)
+            .FirstOrDefault();
 
         if (processData == null)
         {
-            var (shellTitle, shellIcon) = ResolveViaAppsFolder(mediaPlayerId);
             if (shellTitle == null) return (mediaTitle, mediaIcon);
 
+            int shellProcessId = FindProcessIdForShellApp(shellTargetPath, shellTitle);
             mediaPlayerCache[mediaPlayerId] = new CachedMediaPlayerInfo
             {
                 Title = shellTitle,
                 Icon = shellIcon,
-                ProcessId = -1, // no process match, -1 avoids colliding with real PIDs
+                ProcessId = shellProcessId,
                 ProcessIdCheckedAt = DateTime.UtcNow
             };
 
             return (shellTitle, shellIcon);
         }
 
-        mediaTitle = !string.IsNullOrWhiteSpace(processData.Title) ? processData.Title : mediaPlayerId;
+        mediaTitle = shellTitle ?? (!string.IsNullOrWhiteSpace(processData.Title) ? processData.Title : mediaPlayerId);
 
         // check cache again because we have the sanitized title
         if (mediaPlayerCache.TryGetValue(mediaTitle, out cachedInfo))
@@ -137,7 +185,7 @@ public static class MediaPlayerData
             return (cachedInfo.Title, cachedInfo.Icon);
         }
 
-        mediaIcon = GetIconFromPath(processData.Path);
+        mediaIcon = shellIcon ?? GetIconFromPath(processData.Path);
 
         mediaPlayerCache[mediaPlayerId] = new CachedMediaPlayerInfo
         {
@@ -353,34 +401,104 @@ public static class MediaPlayerData
     /// <summary>
     /// Resolves an AppUserModelId through the shell Apps folder ("shell:AppsFolder"),
     /// the same way the native media flyout does. Handles apps whose session id
-    /// doesn't match their process path, e.g. Firefox-based browsers (#949).
+    /// doesn't match their process path, e.g. Firefox-based browsers (#949) or
+    /// localized Electron apps like Yandex Music (#1244).
     /// </summary>
-    private static (string? Title, ImageSource? Icon) ResolveViaAppsFolder(string appUserModelId)
+    private static (string? Title, ImageSource? Icon, string? TargetPath) ResolveViaAppsFolder(string appUserModelId)
     {
         try
         {
             var shellType = Type.GetTypeFromProgID("Shell.Application");
-            if (shellType == null) return (null, null);
+            if (shellType == null) return (null, null, null);
 
             dynamic shell = Activator.CreateInstance(shellType)!;
             dynamic? item = shell.NameSpace("shell:AppsFolder")?.ParseName(appUserModelId);
-            if (item == null) return (null, null);
+            if (item == null) return (null, null, null);
 
             string name = item.Name;
-            if (string.IsNullOrWhiteSpace(name)) return (null, null);
+            if (string.IsNullOrWhiteSpace(name)) return (null, null, null);
 
             // desktop apps expose their start menu shortcut target, so the icon can
             // be extracted the same way as everywhere else; packaged apps don't
             // have one and keep a null icon
             var targetPath = item.ExtendedProperty("System.Link.TargetParsingPath") as string;
-            ImageSource? icon = targetPath != null ? GetIconFromPath(targetPath) : null;
+            ImageSource? icon = !string.IsNullOrWhiteSpace(targetPath) ? GetIconFromPath(targetPath) : null;
 
-            return (name, icon);
+            return (name, icon, targetPath);
         }
         catch
         {
             // id is not registered in the apps folder, nothing we can do
-            return (null, null);
+            return (null, null, null);
+        }
+    }
+
+    /// <summary>
+    /// Finds the running process id for an app resolved via shell:AppsFolder.
+    /// Prefers a windowed process matching the shortcut target executable path, then
+    /// any process matching that path (e.g. minimized to tray), then FileDescription / window title.
+    /// </summary>
+    private static int FindProcessIdForShellApp(string? targetPath, string displayName)
+    {
+        try
+        {
+            Process[] processes = GetCachedProcesses();
+            bool hasTargetPath = !string.IsNullOrWhiteSpace(targetPath);
+
+            int pathFallbackPid = -1;
+            int descriptionFallbackPid = -1;
+            int windowTitleFallbackPid = -1;
+
+            foreach (var process in processes)
+            {
+                try
+                {
+                    var mainModule = process.MainModule;
+                    if (mainModule == null) continue;
+
+                    bool hasWindow = process.MainWindowHandle != IntPtr.Zero;
+
+                    if (hasTargetPath && string.Equals(mainModule.FileName, targetPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (hasWindow)
+                        {
+                            return process.Id;
+                        }
+
+                        if (pathFallbackPid == -1)
+                        {
+                            pathFallbackPid = process.Id;
+                        }
+                        continue;
+                    }
+
+                    if (!hasWindow) continue;
+
+                    if (descriptionFallbackPid == -1
+                        && string.Equals(mainModule.FileVersionInfo.FileDescription, displayName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        descriptionFallbackPid = process.Id;
+                    }
+                    else if (windowTitleFallbackPid == -1
+                        && string.Equals(process.MainWindowTitle, displayName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        windowTitleFallbackPid = process.Id;
+                    }
+                }
+                catch
+                {
+                    // process is inaccessible or exited while being inspected
+                }
+            }
+
+            if (pathFallbackPid != -1) return pathFallbackPid;
+            if (descriptionFallbackPid != -1) return descriptionFallbackPid;
+            return windowTitleFallbackPid;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Failed to match a process for shell app '{0}'", displayName);
+            return -1;
         }
     }
 }
