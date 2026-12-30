@@ -11,7 +11,7 @@ namespace FluentFlyout.Classes.Utils;
 
 /// <summary>
 /// Scrolls a <see cref="TextBlock"/> that is too long for its container and fades the text out at the container's edges.
-/// 
+///
 /// NOTE: Only does work when <see cref="Update"/> is called; the scrolling itself is run by WPF's animations.
 /// </summary>
 internal sealed class TextMarquee
@@ -36,7 +36,9 @@ internal sealed class TextMarquee
     private readonly TranslateTransform _transform = new();
 
     private LinearGradientBrush? _fadeMask;
+    private Storyboard? _storyboard;
     private double _fadeMaskWidth = -1;
+    private bool _isPaused;
 
     /// <param name="textBlock">The text to scroll. Its <see cref="UIElement.RenderTransform"/> is replaced</param>
     /// <param name="container">The canvas that holds only the text block. Needs <see cref="UIElement.ClipToBounds"/>
@@ -59,6 +61,9 @@ internal sealed class TextMarquee
     /// <param name="textWidth">Width of the text if already known, otherwise it's measured with the text block's font</param>
     public void Update(string text, double availableWidth, bool isEnabled, double speed, bool loopForever, double? textWidth = null)
     {
+        _storyboard?.Remove(_container);
+        _storyboard = null;
+
         if (isEnabled && speed > 0 && availableWidth > 0)
         {
             double width = textWidth ?? MeasureText(text);
@@ -73,6 +78,22 @@ internal sealed class TextMarquee
         ShowStill(text, availableWidth);
     }
 
+    public void SetPaused(bool isPaused)
+    {
+        if (_isPaused == isPaused)
+            return;
+
+        _isPaused = isPaused;
+
+        if (_storyboard == null)
+            return;
+
+        if (isPaused)
+            _storyboard.Pause(_container);
+        else
+            _storyboard.Resume(_container);
+    }
+
     private void Scroll(string text, double textWidth, double availableWidth, double speed, bool loopForever)
     {
         _textBlock.Width = double.NaN;
@@ -80,6 +101,7 @@ internal sealed class TextMarquee
 
         LinearGradientBrush fadeMask = GetFadeMask(availableWidth);
         _container.OpacityMask = fadeMask;
+        _storyboard = new Storyboard();
 
         if (loopForever)
         {
@@ -90,6 +112,9 @@ internal sealed class TextMarquee
             ScrollBackAndForth(text, textWidth, availableWidth, speed, fadeMask);
         }
 
+        _storyboard.Begin(_container, HandoffBehavior.SnapshotAndReplace, true);
+        if (_isPaused)
+            _storyboard.Pause(_container);
     }
 
     private void ScrollInLoop(string text, double textWidth, double speed, LinearGradientBrush fadeMask)
@@ -108,7 +133,8 @@ internal sealed class TextMarquee
             RepeatBehavior = RepeatBehavior.Forever
         };
 
-        _transform.BeginAnimation(TranslateTransform.XProperty, animation);
+        AddAnimation(_textBlock,
+            new PropertyPath("(0).(1)", UIElement.RenderTransformProperty, TranslateTransform.XProperty), animation);
     }
 
     private void ScrollBackAndForth(string text, double textWidth, double availableWidth, double speed, LinearGradientBrush fadeMask)
@@ -154,10 +180,15 @@ internal sealed class TextMarquee
         rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(TransparentWhite, KeyTime.FromTimeSpan(waitEnd + fadeTime)));
         rightColorAnim.KeyFrames.Add(new LinearColorKeyFrame(TransparentWhite, KeyTime.FromTimeSpan(totalCycle)));
 
-        fadeMask.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, leftColorAnim);
-        fadeMask.GradientStops[3].BeginAnimation(GradientStop.ColorProperty, rightColorAnim);
+        AddAnimation(_container,
+            new PropertyPath("(0).(1)[0].(2)", UIElement.OpacityMaskProperty, GradientBrush.GradientStopsProperty, GradientStop.ColorProperty),
+            leftColorAnim);
+        AddAnimation(_container,
+            new PropertyPath("(0).(1)[3].(2)", UIElement.OpacityMaskProperty, GradientBrush.GradientStopsProperty, GradientStop.ColorProperty),
+            rightColorAnim);
 
-        _transform.BeginAnimation(TranslateTransform.XProperty, animation);
+        AddAnimation(_textBlock,
+            new PropertyPath("(0).(1)", UIElement.RenderTransformProperty, TranslateTransform.XProperty), animation);
     }
 
     private void ShowStill(string text, double availableWidth)
@@ -201,6 +232,13 @@ internal sealed class TextMarquee
     {
         fadeMask.GradientStops[0].BeginAnimation(GradientStop.ColorProperty, null);
         fadeMask.GradientStops[3].BeginAnimation(GradientStop.ColorProperty, null);
+    }
+
+    private void AddAnimation(DependencyObject target, PropertyPath property, AnimationTimeline animation)
+    {
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, property);
+        _storyboard!.Children.Add(animation);
     }
 
     private double MeasureText(string text)
