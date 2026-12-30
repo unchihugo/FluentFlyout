@@ -27,7 +27,8 @@ public partial class AboutViewModel : ObservableObject
         "FireWall-code",
         "Saransh", // saransh-ops
         "zen1th", // zxn1thdev
-        "LgCuwukii" // lgc2333
+        "LgCuwukii", // lgc2333
+        "heydarihesam390-lab"
      ];
 
     public ObservableCollection<string> Translators { get; } =
@@ -89,7 +90,8 @@ public partial class AboutViewModel : ObservableObject
         "theantonyis",
         "mlynado",
         "Korvus",
-        "RikuZume"
+        "RikuZume",
+        "heydarihesam390-lab"
     ];
 
 
