@@ -4,10 +4,10 @@
 using FluentFlyout.Classes.Settings;
 using FluentFlyoutWPF;
 using FluentFlyoutWPF.Classes;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace FluentFlyout.Controls;
 
@@ -37,6 +37,7 @@ public partial class TaskbarVisualizerControl : UserControl
 
         VisualizerContainer.Source = visualizer.Bitmap;
 
+        // for hover animation
         _hoverBehavior = new TaskbarHoverBehavior(MainBorder, TopBorder);
 
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
