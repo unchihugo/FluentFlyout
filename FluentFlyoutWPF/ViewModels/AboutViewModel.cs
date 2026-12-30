@@ -26,7 +26,7 @@ public partial class AboutViewModel : ObservableObject
         "Hikaru11747",
         "FireWall-code",
         "Saransh", // saransh-ops
-        "Jonas Schips", // zen1337th
+        "zen1th", // zxn1thdev
         "LgCuwukii", // lgc2333
         "heydarihesam390-lab"
      ];
@@ -90,6 +90,7 @@ public partial class AboutViewModel : ObservableObject
         "theantonyis",
         "mlynado",
         "Korvus",
+        "RikuZume",
         "heydarihesam390-lab"
     ];
 
@@ -163,10 +164,10 @@ public partial class AboutViewModel : ObservableObject
         },
         new LicenseInfo
         {
-            Name = "WPF-UI",
-            Version = "4.3.0",
+            Name = "unchihugo.WPF-UI",
+            Version = "4.4.3",
             License = "MIT",
-            Url = "https://github.com/lepoco/wpfui"
+            Url = "https://github.com/unchihugo/wpfui"
         },
         new LicenseInfo
         {
