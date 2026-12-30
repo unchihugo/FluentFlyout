@@ -41,6 +41,7 @@ public static class LocalizationManager
         { "Italiano", "it" },               // Italian
         { "日本語", "ja" },                  // Japanese
         { "한국어", "ko" },                  // Korean
+        { "فارسی", "fa" },                  // Persian
         { "polski", "pl" },                 // Polish
         { "Português (Brasil)", "pt-BR" },  // Portuguese (Brazil)
         { "Русский", "ru" },                // Russian
