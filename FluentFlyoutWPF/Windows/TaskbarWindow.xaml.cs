@@ -177,6 +177,7 @@ public partial class TaskbarWindow : Window
                               && taskbarRect.Bottom <= monitorArea.Bottom;
         }
         Widget.IsHitTestVisible = isFullyRevealed;
+        Widget.SetMarqueesPaused(!isFullyRevealed);
         return isFullyRevealed;
     }
 

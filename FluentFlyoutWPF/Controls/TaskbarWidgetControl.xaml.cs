@@ -618,6 +618,12 @@ public partial class TaskbarWidgetControl : UserControl
         _artistMarquee.Update(_actualArtist, SongArtistContainer.Width, isEnabled, speed, loopForever, _cachedArtistWidth);
     }
 
+    public void SetMarqueesPaused(bool isPaused)
+    {
+        _titleMarquee.SetPaused(isPaused);
+        _artistMarquee.SetPaused(isPaused);
+    }
+
     public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
     {
         if (title == "-" && artist == "-")
