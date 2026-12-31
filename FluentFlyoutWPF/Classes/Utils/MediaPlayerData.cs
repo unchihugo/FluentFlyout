@@ -41,7 +41,7 @@ public static class MediaPlayerData
     // keeps TLD-like noise out of path matching
     private const int MIN_SUBSTRING_MATCH_LENGTH = 4;
 
-    private readonly record struct ProcessCandidate(int Pid, string Name, string Path, bool IsExactNameMatch, int MatchedSegmentCount, bool IsAudioActive, bool HasWindow);
+    private readonly record struct ProcessCandidate(int Pid, string Name, string Path, bool IsExactNameMatch, int MatchedSegmentCount, int PathSegmentMatches, bool IsBrowserHost, bool IsAudioActive, bool HasWindow);
 
     public static (string, ImageSource?) GetAndCacheMediaPlayerData(string mediaPlayerId)
     {
@@ -102,6 +102,10 @@ public static class MediaPlayerData
                 // audio playback breaks ties between multi-process and same-brand processes
                 var activeAudioPids = GetActiveAudioSessionPids();
 
+                // extension-style ids (browser PWAs/tabs) live inside a browser process
+                // whose name doesn't match the id's brand segment
+                bool isExtensionId = mediaPlayerId.Contains("_crx_", StringComparison.OrdinalIgnoreCase);
+
                 ProcessCandidate? winner = GetProcessInfos()
                     .Select(p =>
                     {
@@ -113,15 +117,27 @@ public static class MediaPlayerData
                             : variants.Count(v => v.Length >= MIN_SUBSTRING_MATCH_LENGTH
                                 && p.Path.Contains(v, StringComparison.OrdinalIgnoreCase));
 
+                        // a variant equal to a whole path directory is a stronger identity
+                        // signal than a substring inside a longer name ("Yandex" folder
+                        // vs "YandexMusic" folder)
+                        int segmentCount = isExactMatch
+                            ? 0
+                            : variants.Count(v => v.Length >= MIN_SUBSTRING_MATCH_LENGTH
+                                && p.Path.Split('\\', '/').Contains(v, StringComparer.OrdinalIgnoreCase));
+
                         if (matchedCount == 0) return (ProcessCandidate?)null;
 
                         return new ProcessCandidate(p.Pid, p.Name, p.Path, isExactMatch, matchedCount,
+                            segmentCount, isExtensionId && IsBrowserHostProcess(p.Name),
                             activeAudioPids.Contains(p.Pid), HasWindow(p.Pid));
                     })
                     .Where(c => c.HasValue)
-                    // exact name > most segments matched > playing audio > has window; ties by enumeration order
+                    // exact name > most segments matched > whole path segments > browser host
+                    // (extension ids) > playing audio > has window; ties by enumeration order
                     .OrderByDescending(c => c!.Value.IsExactNameMatch)
                     .ThenByDescending(c => c!.Value.MatchedSegmentCount)
+                    .ThenByDescending(c => c!.Value.PathSegmentMatches)
+                    .ThenByDescending(c => c!.Value.IsBrowserHost)
                     .ThenByDescending(c => c!.Value.IsAudioActive)
                     .ThenByDescending(c => c!.Value.HasWindow)
                     .FirstOrDefault(c => c.HasValue);
@@ -480,6 +496,13 @@ public static class MediaPlayerData
 
     private static bool IsBrowser(string processName) =>
         new[] { "chrome", "msedge" }
+        .Contains(processName, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Process names known to host browser tabs/PWAs; Yandex Browser ships as browser.exe.
+    /// </summary>
+    private static bool IsBrowserHostProcess(string processName) =>
+        new[] { "chrome", "msedge", "browser", "firefox" }
         .Contains(processName, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
