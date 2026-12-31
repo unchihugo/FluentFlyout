@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
     <OutputPath>$(MSBuildThisFileDirectory)..\..\bin\FixtureBuild\$(Platform)\$(Configuration)\Probe\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
@@ -12,4 +13,20 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\FluentFlyoutWPF\FluentFlyout.csproj" />
   </ItemGroup>
+  <Target Name="VerifyResolverAssembly" AfterTargets="Build">
+    <ItemGroup>
+      <ResolverReference Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)' == 'FluentFlyout' and '%(Extension)' == '.dll'" />
+    </ItemGroup>
+    <Error Condition="'@(ResolverReference)' == ''" Text="The production resolver assembly was not found among the probe references." />
+    <GetFileHash Files="@(ResolverReference)">
+      <Output TaskParameter="Items" ItemName="ResolverReferenceHash" />
+    </GetFileHash>
+    <GetFileHash Files="$(TargetDir)FluentFlyout.dll">
+      <Output TaskParameter="Items" ItemName="ResolverOutputHash" />
+    </GetFileHash>
+    <Error Condition="'@(ResolverReferenceHash->'%(FileHash)')' != '@(ResolverOutputHash->'%(FileHash)')'"
+           Text="The probe resolver assembly differs from its production project reference. Rebuild the test project." />
+    <WriteLinesToFile File="$(TargetDir)resolver-reference.sha256" Lines="@(ResolverReferenceHash->'%(FileHash)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 </Project>

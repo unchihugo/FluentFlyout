@@ -4,6 +4,7 @@
     <AssemblyName>FFMusicFixture</AssemblyName>
     <AssemblyTitle>FF Music Fixture</AssemblyTitle>
     <Description>FF Music Fixture</Description>
+    <ApplicationIcon>..\..\..\FluentFlyoutWPF\Resources\FluentFlyout2.ico</ApplicationIcon>
   </PropertyGroup>
   <Import Project="..\Fixture.props" />
 </Project>

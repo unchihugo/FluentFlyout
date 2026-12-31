@@ -1,13 +1,12 @@
 // Copyright (c) 2024-2026 The FluentFlyout Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Diagnostics;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace FluentFlyout.Tests;
 
@@ -30,13 +29,25 @@ public sealed class MediaPlayerDetectionTests
     private readonly List<Process> processes = [];
     private string root = null!;
 
-    private sealed record DetectionResult(string Title, int? ProcessId, bool HasIcon);
+    public TestContext TestContext { get; set; } = null!;
+
+    private sealed record DetectionResult(string Title, int? ProcessId, bool HasIcon, string? IconFingerprint);
+    private sealed record ResolverAssembly(string Path, string Sha256);
 
     [TestInitialize]
-    public void SetUp()
+    public async Task SetUp()
     {
         root = Path.Combine(Path.GetTempPath(), "FluentFlyout-media-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
+        string identity = await RunProbe("--assembly");
+        var assembly = JsonSerializer.Deserialize<ResolverAssembly>(identity)
+            ?? throw new InvalidOperationException($"Invalid resolver assembly identity: {identity}");
+        TestContext.WriteLine($"Resolver assembly: {identity}");
+        string probeDirectory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Probe");
+        string expectedHash = (await File.ReadAllTextAsync(Path.Combine(probeDirectory, "resolver-reference.sha256"))).Trim();
+        Assert.AreEqual(Path.GetFullPath(Path.Combine(probeDirectory, "FluentFlyout.dll")),
+            Path.GetFullPath(assembly.Path), ignoreCase: true, "The probe loaded an unexpected resolver assembly.");
+        Assert.AreEqual(expectedHash, assembly.Sha256, "The probe assembly differs from its built project reference.");
     }
 
     [TestCleanup]
@@ -96,33 +107,38 @@ public sealed class MediaPlayerDetectionTests
     }
 
     [TestMethod]
-    public async Task BackgroundPlayerWithDifferentProcessNameCanBeFound()
+    [DataRow("Name")]
+    [DataRow("Process")]
+    [DataRow("Icon")]
+    public async Task BackgroundPlayerWithDifferentProcessNameCanBeFound(string property)
     {
         var player = await StartPlayer("Music", "FFNightPlayer", "FFNight", false);
         var result = await Detect("FFNight.Radio");
-        Assert.AreEqual("FF Music Fixture", result.Title);
-        Assert.AreEqual(player.Id, result.ProcessId);
+        string?[] icons = await ExpectedIcons(property, player.MainModule!.FileName);
+        AssertProperty(property, [result], ["FF Music Fixture"], [player.Id], icons);
     }
 
     [TestMethod]
-    public async Task UnregisteredIdDoesNotMatchAnUnrelatedDesktopDirectory()
+    [DataRow("Name")]
+    [DataRow("Process")]
+    [DataRow("Icon")]
+    public async Task UnregisteredIdDoesNotMatchAnUnrelatedDesktopDirectory(string property)
     {
         await StartPlayer("Decoy", "FFDecoyFixture", "Telegram Desktop", true);
         var id = "FFUnknown" + Guid.NewGuid().ToString("N") + ".desktop.music";
         var result = await Detect(id);
-        Assert.AreEqual(id, result.Title);
-        Assert.IsNull(result.ProcessId);
-        Assert.IsFalse(result.HasIcon);
+        AssertProperty(property, [result], [id], [null], [null]);
     }
 
     [TestMethod]
-    public async Task UnknownOpaqueIdFallsBackWithoutInventingAPlayer()
+    [DataRow("Name")]
+    [DataRow("Process")]
+    [DataRow("Icon")]
+    public async Task UnknownOpaqueIdFallsBackWithoutInventingAPlayer(string property)
     {
         var id = "FFUnknown" + Guid.NewGuid().ToString("N");
         var result = await Detect(id);
-        Assert.AreEqual(id, result.Title);
-        Assert.IsNull(result.ProcessId);
-        Assert.IsFalse(result.HasIcon);
+        AssertProperty(property, [result], [id], [null], [null]);
     }
 
     [TestMethod]
@@ -138,41 +154,46 @@ public sealed class MediaPlayerDetectionTests
     }
 
     [TestMethod]
-    public async Task RegisteredPwasSharingAHostKeepDistinctNames()
+    [DataRow("Name")]
+    [DataRow("Process")]
+    [DataRow("Icon")]
+    public async Task RegisteredPwasSharingAHostKeepTheirOwnIdentity(string property)
     {
         var browser = await StartPlayer("Music", "FFWebHost", "FFWebHost", true);
+        var iconFixture = await StartPlayer("Decoy", "FFIconFixture", "IconFixture", false);
         using var registrations = new ShellRegistration();
         string token = Guid.NewGuid().ToString("N");
         string musicId = $"FFWebHost._crx_music{token}";
         string radioId = $"FFWebHost._crx_radio{token}";
         string executable = browser.MainModule!.FileName;
-        await registrations.RegisterAsync(musicId, "FF Music PWA " + token, executable);
-        await registrations.RegisterAsync(radioId, "FF Radio PWA " + token, executable);
+        string radioIcon = iconFixture.MainModule!.FileName;
+        await registrations.RegisterAsync(musicId, "FF Music PWA " + token, executable, executable);
+        await registrations.RegisterAsync(radioId, "FF Radio PWA " + token, executable, radioIcon);
         var results = await DetectMany(musicId, radioId);
-        var music = results[0];
-        var radio = results[1];
-        Assert.AreEqual("FF Music PWA " + token, music.Title);
-        Assert.AreEqual("FF Radio PWA " + token, radio.Title);
-        Assert.IsTrue(music.HasIcon);
-        Assert.IsTrue(radio.HasIcon);
+        string?[] icons = await ExpectedIcons(property, executable, radioIcon);
+        AssertProperty(property, results, ["FF Music PWA " + token, "FF Radio PWA " + token],
+            [browser.Id, browser.Id], icons);
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public async Task MultiplePwasAndBrowsersDoNotResolveToHiddenDesktopPlayer(bool startHiddenPlayerFirst)
+    [DataRow(true, "Name")]
+    [DataRow(true, "Process")]
+    [DataRow(true, "Icon")]
+    [DataRow(false, "Name")]
+    [DataRow(false, "Process")]
+    [DataRow(false, "Icon")]
+    public async Task MultiplePwasAndBrowsersDoNotResolveToHiddenDesktopPlayer(bool startHiddenPlayerFirst, string property)
     {
-        Process hiddenPlayer;
         Process browser;
         if (startHiddenPlayerFirst)
         {
-            hiddenPlayer = await StartPlayer("Decoy", "FFMultiDesktop", @"FFMultiWeb\Desktop Music", false);
+            await StartPlayer("Decoy", "FFMultiDesktop", @"FFMultiWeb\Desktop Music", false);
             browser = await StartPlayer("Music", "FFMultiWeb", "FFMultiWeb", true);
         }
         else
         {
             browser = await StartPlayer("Music", "FFMultiWeb", "FFMultiWeb", true);
-            hiddenPlayer = await StartPlayer("Decoy", "FFMultiDesktop", @"FFMultiWeb\Desktop Music", false);
+            await StartPlayer("Decoy", "FFMultiDesktop", @"FFMultiWeb\Desktop Music", false);
         }
         var otherBrowser = await StartPlayer("Decoy", "FFOtherWeb", "FFOtherWeb", true);
         using var registrations = new ShellRegistration();
@@ -183,27 +204,18 @@ public sealed class MediaPlayerDetectionTests
             $"FFOtherWeb._crx_video{token}"
         ];
         string[] names = ["FF Music " + token, "FF Radio " + token, "FF Video " + token];
-        await registrations.RegisterAsync(ids[0], names[0], browser.MainModule!.FileName);
-        await registrations.RegisterAsync(ids[1], names[1], browser.MainModule!.FileName);
-        await registrations.RegisterAsync(ids[2], names[2], otherBrowser.MainModule!.FileName);
+        string browserPath = browser.MainModule!.FileName;
+        string otherPath = otherBrowser.MainModule!.FileName;
+        await registrations.RegisterAsync(ids[0], names[0], browserPath, browserPath);
+        await registrations.RegisterAsync(ids[1], names[1], browserPath, otherPath);
+        await registrations.RegisterAsync(ids[2], names[2], otherPath, otherPath);
 
         var requests = ids.Concat(ids.Reverse()).ToArray();
         var results = await DetectMany(requests);
-        var expectedNames = names.Concat(names.Reverse()).ToArray();
-        int?[] expectedPids = [browser.Id, browser.Id, otherBrowser.Id, otherBrowser.Id, browser.Id, browser.Id];
-        var failures = new List<string>();
-        for (int i = 0; i < results.Length; i++)
-        {
-            if (results[i].Title != expectedNames[i])
-                failures.Add($"{requests[i]}: expected name '{expectedNames[i]}', got '{results[i].Title}'.");
-            if (results[i].ProcessId != expectedPids[i])
-                failures.Add($"{requests[i]}: expected pid {expectedPids[i]}, got {results[i].ProcessId}.");
-            if (!results[i].HasIcon)
-                failures.Add($"{requests[i]}: icon missing.");
-            if (results[i].ProcessId == hiddenPlayer.Id)
-                failures.Add($"{requests[i]}: resolved to the hidden desktop player.");
-        }
-        Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+        string?[] icons = await ExpectedIcons(property, browserPath, otherPath);
+        AssertProperty(property, results, names.Concat(names.Reverse()).ToArray(),
+            [browser.Id, browser.Id, otherBrowser.Id, otherBrowser.Id, browser.Id, browser.Id],
+            [icons[0], icons[1], icons[1], icons[1], icons[1], icons[0]]);
     }
 
     [TestMethod]
@@ -262,32 +274,113 @@ public sealed class MediaPlayerDetectionTests
     }
 
     [TestMethod]
-    public async Task RegisteredLocalizedPlayerDoesNotResolveToDesktopDecoy()
+    [DataRow(true, "Name")]
+    [DataRow(true, "Process")]
+    [DataRow(true, "Icon")]
+    [DataRow(false, "Name")]
+    [DataRow(false, "Process")]
+    [DataRow(false, "Icon")]
+    public async Task RegisteredLocalizedPlayerDoesNotResolveToDesktopDecoy(bool hasWindow, string property)
     {
-        await StartPlayer("Decoy", "FFDecoyFixture", "Telegram Desktop", true);
-        var player = await StartPlayer("Music", "Музыка", @"Программы\Музыка", true);
+        var decoy = await StartPlayer("Decoy", "FFDecoyFixture", "Telegram Desktop", true);
+        var player = await StartPlayer("Music", "Яндекс Музыка", @"Программы\Яндекс Музыка", hasWindow);
         using var registrations = new ShellRegistration();
         string token = Guid.NewGuid().ToString("N");
-        string id = $"fffixture.{token}.desktop.music";
-        string name = "FF Localized Music " + token;
+        string id = $"ff{token}.yandex.desktop.music";
+        const string name = "FF Music Fixture";
         await registrations.RegisterAsync(id, name, player.MainModule!.FileName);
         var result = await Detect(id);
-        Assert.AreEqual(name, result.Title);
-        Assert.AreNotEqual(processes[0].Id, result.ProcessId);
-        Assert.IsTrue(result.HasIcon);
+        string?[] icons = await ExpectedIcons(property, player.MainModule.FileName, decoy.MainModule!.FileName);
+        AssertProperty(property, [result], [name], [player.Id], [icons[0]]);
     }
 
     [TestMethod]
-    public async Task RegisteredOpaqueBrowserIdUsesShellName()
+    [DataRow("Name")]
+    [DataRow("Process")]
+    [DataRow("Icon")]
+    public async Task RegisteredOpaqueBrowserIdResolvesToBrowser(string property)
     {
         var browser = await StartPlayer("Music", "FFGeckoBrowser", "FFGeckoBrowser", true);
         using var registrations = new ShellRegistration();
         string id = Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
-        string name = "FF Gecko Browser " + id;
+        const string name = "FF Music Fixture";
         await registrations.RegisterAsync(id, name, browser.MainModule!.FileName);
         var result = await Detect(id);
-        Assert.AreEqual(name, result.Title);
-        Assert.IsTrue(result.HasIcon);
+        string?[] icons = await ExpectedIcons(property, browser.MainModule.FileName);
+        AssertProperty(property, [result], [name], [browser.Id], icons);
+    }
+
+    [TestMethod]
+    [DataRow(true, true, "Name")]
+    [DataRow(true, true, "Process")]
+    [DataRow(true, true, "Icon")]
+    [DataRow(false, true, "Name")]
+    [DataRow(false, true, "Process")]
+    [DataRow(false, true, "Icon")]
+    [DataRow(true, false, "Name")]
+    [DataRow(true, false, "Process")]
+    [DataRow(true, false, "Icon")]
+    [DataRow(false, false, "Name")]
+    [DataRow(false, false, "Process")]
+    [DataRow(false, false, "Icon")]
+    public async Task UnregisteredPwaBrandCollisionPrefersBrowser(bool decoyFirst, bool decoyVisible, string property)
+    {
+        string brand = "FFBrand" + Guid.NewGuid().ToString("N");
+        Process browser;
+        Process decoy;
+        if (decoyFirst)
+        {
+            decoy = await StartPlayer("Decoy", "FFBrandMusic", brand + "Music", decoyVisible);
+            browser = await StartPlayer("Music", "FFBrandBrowser", brand, true);
+        }
+        else
+        {
+            browser = await StartPlayer("Music", "FFBrandBrowser", brand, true);
+            decoy = await StartPlayer("Decoy", "FFBrandMusic", brand + "Music", decoyVisible);
+        }
+        string first = $"{brand}._crx_abcdefghijklmnopabcdefghijklmnop";
+        string second = $"{brand}._crx_ponmlkjihgfedcbaponmlkjihgfedcba";
+        var results = await DetectMany(first, second, second, first);
+        string?[] icons = await ExpectedIcons(property, browser.MainModule!.FileName, decoy.MainModule!.FileName);
+        AssertProperty(property, results, ["FF Music Fixture", "FF Music Fixture", "FF Music Fixture", "FF Music Fixture"],
+            [browser.Id, browser.Id, browser.Id, browser.Id], [icons[0], icons[0], icons[0], icons[0]]);
+    }
+
+    private static async Task<string?[]> ExpectedIcons(string property, params string[] paths)
+    {
+        if (property != "Icon") return new string?[paths.Length];
+        string?[] icons = await IconFingerprints(paths);
+        foreach (string? icon in icons)
+            Assert.IsNotNull(icon, "A fixture icon could not be extracted.");
+        if (icons.Length > 1)
+            Assert.AreNotEqual(icons[0], icons[1], "The fixture icons must be distinguishable.");
+        return icons;
+    }
+
+    private static void AssertProperty(string property, DetectionResult[] results, string[] names,
+        int?[] pids, string?[] icons)
+    {
+        var failures = new List<string>();
+        for (int i = 0; i < results.Length; i++)
+        {
+            string? expected = property switch
+            {
+                "Name" => names[i],
+                "Process" => pids[i]?.ToString(),
+                "Icon" => icons[i],
+                _ => throw new ArgumentOutOfRangeException(nameof(property), property, "Unknown detection property.")
+            };
+            string? actual = property switch
+            {
+                "Name" => results[i].Title,
+                "Process" => results[i].ProcessId?.ToString(),
+                "Icon" => results[i].IconFingerprint,
+                _ => throw new ArgumentOutOfRangeException(nameof(property))
+            };
+            if (expected != actual)
+                failures.Add($"Result {i}: expected {property} '{expected}', got '{actual ?? "<null>"}'.");
+        }
+        Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
     }
 
     private async Task<Process> StartPlayer(string fixture, string executableName, string folder, bool hasWindow,
@@ -348,7 +441,25 @@ public sealed class MediaPlayerDetectionTests
 
     private static async Task<DetectionResult[]> DetectMany(params string[] ids)
     {
-        using var probe = StartProbe(ids);
+        string stdout = await RunProbe(ids);
+        var results = JsonSerializer.Deserialize<DetectionResult[]>(stdout)
+            ?? throw new InvalidOperationException($"Invalid probe output: {stdout}");
+        Assert.AreEqual(ids.Length, results.Length, "Probe did not return one result per session ID.");
+        return results;
+    }
+
+    private static async Task<string?[]> IconFingerprints(params string[] paths)
+    {
+        string stdout = await RunProbe(["--icons", .. paths]);
+        var icons = JsonSerializer.Deserialize<string?[]>(stdout)
+            ?? throw new InvalidOperationException($"Invalid icon probe output: {stdout}");
+        Assert.AreEqual(paths.Length, icons.Length, "Probe did not return one icon per path.");
+        return icons;
+    }
+
+    private static async Task<string> RunProbe(params string[] args)
+    {
+        using var probe = StartProbe(args);
         Task<string> output = probe.StandardOutput.ReadToEndAsync();
         Task<string> error = probe.StandardError.ReadToEndAsync();
         try
@@ -365,10 +476,7 @@ public sealed class MediaPlayerDetectionTests
         string stdout = await output;
         string stderr = await error;
         Assert.AreEqual(0, probe.ExitCode, $"Probe failed: {stderr}\n{stdout}");
-        var results = JsonSerializer.Deserialize<DetectionResult[]>(stdout)
-            ?? throw new InvalidOperationException($"Invalid probe output: {stdout}");
-        Assert.AreEqual(ids.Length, results.Length, "Probe did not return one result per session ID.");
-        return results;
+        return stdout;
     }
 
     private static Process StartProbe(params string[] args)

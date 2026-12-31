@@ -19,7 +19,7 @@ internal sealed class ShellRegistration : IDisposable
         directory = Path.Combine(programs, "FluentFlyout.Tests." + Guid.NewGuid().ToString("N"));
     }
 
-    public async Task RegisterAsync(string id, string name, string target)
+    public async Task RegisterAsync(string id, string name, string target, string? iconPath = null)
     {
         Directory.CreateDirectory(directory);
         string shortcut = Path.Combine(directory, name + ".lnk");
@@ -31,6 +31,8 @@ internal sealed class ShellRegistration : IDisposable
             try
             {
                 Marshal.ThrowExceptionForHR(link.SetPath(target));
+                if (iconPath != null)
+                    Marshal.ThrowExceptionForHR(link.SetIconLocation(iconPath, 0));
                 var store = (IPropertyStore)link;
                 var key = new PropertyKey(new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5);
                 var value = new PropVariant { Type = 31, Pointer = Marshal.StringToCoTaskMemUni(id) };
@@ -145,7 +147,7 @@ internal sealed class ShellRegistration : IDisposable
         [PreserveSig] int GetShowCmd(out int showCommand);
         [PreserveSig] int SetShowCmd(int showCommand);
         [PreserveSig] int GetIconLocation(IntPtr path, int size, out int index);
-        [PreserveSig] int SetIconLocation(IntPtr path, int index);
+        [PreserveSig] int SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
         [PreserveSig] int SetRelativePath(IntPtr path, uint reserved);
         [PreserveSig] int Resolve(IntPtr window, uint flags);
         [PreserveSig] int SetPath([MarshalAs(UnmanagedType.LPWStr)] string path);
