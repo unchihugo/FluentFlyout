@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <Platforms>AnyCPU;x64;ARM64</Platforms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.10.5" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.10.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Fixtures\**\*.cs" />
+    <ProjectReference Include="Fixtures\Music\Music.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="Fixtures\Decoy\Decoy.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="Fixtures\Probe\Probe.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyMediaTestFixtures" AfterTargets="Build">
+    <ItemGroup>
+      <FixtureFiles Include="$(MSBuildProjectDirectory)\bin\FixtureBuild\$(Platform)\$(Configuration)\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FixtureFiles)" DestinationFiles="@(FixtureFiles->'$(OutDir)Fixtures\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+</Project>

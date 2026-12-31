@@ -1,0 +1,400 @@
+// Copyright (c) 2024-2026 The FluentFlyout Authors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+using System.Diagnostics;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace FluentFlyout.Tests;
+
+[TestClass]
+public sealed class MediaPlayerDetectionTests
+{
+    private const int ExtendedStyle = -20;
+    private const int ToolWindow = 0x80;
+    private const int AppWindow = 0x40000;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    private static extern int GetWindowLong(IntPtr window, int index);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    private readonly List<Process> processes = [];
+    private string root = null!;
+
+    private sealed record DetectionResult(string Title, int? ProcessId, bool HasIcon);
+
+    [TestInitialize]
+    public void SetUp()
+    {
+        root = Path.Combine(Path.GetTempPath(), "FluentFlyout-media-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+    }
+
+    [TestCleanup]
+    public void CleanUp()
+    {
+        foreach (var process in processes)
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.StandardInput.WriteLine();
+                    if (!process.WaitForExit(5000))
+                    {
+                        process.Kill(entireProcessTree: true);
+                        process.WaitForExit();
+                    }
+                }
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+
+        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+    }
+
+    [TestMethod]
+    public async Task ExactBackgroundProcessResolvesNameIconAndPid()
+    {
+        var player = await StartPlayer("Music", "FFMusicFixture", "Music", false);
+        var result = await Detect("FFMusicFixture.exe");
+        Assert.AreEqual("FF Music Fixture", result.Title);
+        Assert.AreEqual(player.Id, result.ProcessId);
+        Assert.IsTrue(result.HasIcon);
+    }
+
+    [TestMethod]
+    public async Task ExactMatchBeatsAVisibleProcessWhosePathContainsTheName()
+    {
+        await StartPlayer("Decoy", "FFDecoyFixture", @"FFMusicFixture\Decoy", true);
+        var player = await StartPlayer("Music", "FFMusicFixture", "Music", true);
+        var result = await Detect("FFMusicFixture.exe");
+        Assert.AreEqual("FF Music Fixture", result.Title);
+        Assert.AreEqual(player.Id, result.ProcessId);
+    }
+
+    [TestMethod]
+    public async Task SimilarProcessNamesResolveToTheExactPlayer()
+    {
+        await StartPlayer("Decoy", "FFTunePro", "FFTunePro", true);
+        var player = await StartPlayer("Music", "FFTune", "FFTune", true);
+        var result = await Detect("FFTune.Music");
+        Assert.AreEqual("FF Music Fixture", result.Title);
+        Assert.AreEqual(player.Id, result.ProcessId);
+    }
+
+    [TestMethod]
+    public async Task BackgroundPlayerWithDifferentProcessNameCanBeFound()
+    {
+        var player = await StartPlayer("Music", "FFNightPlayer", "FFNight", false);
+        var result = await Detect("FFNight.Radio");
+        Assert.AreEqual("FF Music Fixture", result.Title);
+        Assert.AreEqual(player.Id, result.ProcessId);
+    }
+
+    [TestMethod]
+    public async Task UnregisteredIdDoesNotMatchAnUnrelatedDesktopDirectory()
+    {
+        await StartPlayer("Decoy", "FFDecoyFixture", "Telegram Desktop", true);
+        var id = "FFUnknown" + Guid.NewGuid().ToString("N") + ".desktop.music";
+        var result = await Detect(id);
+        Assert.AreEqual(id, result.Title);
+        Assert.IsNull(result.ProcessId);
+        Assert.IsFalse(result.HasIcon);
+    }
+
+    [TestMethod]
+    public async Task UnknownOpaqueIdFallsBackWithoutInventingAPlayer()
+    {
+        var id = "FFUnknown" + Guid.NewGuid().ToString("N");
+        var result = await Detect(id);
+        Assert.AreEqual(id, result.Title);
+        Assert.IsNull(result.ProcessId);
+        Assert.IsFalse(result.HasIcon);
+    }
+
+    [TestMethod]
+    public async Task TwoUnregisteredBrowserStyleIdsCanResolveToTheSameHost()
+    {
+        var browser = await StartPlayer("Music", "FFWebHost", "FFWebHost", true);
+        var first = await Detect("FFWebHost._crx_ffmusicfixture");
+        var second = await Detect("FFWebHost._crx_ffradiofixture");
+        Assert.AreEqual("FF Music Fixture", first.Title);
+        Assert.AreEqual(browser.Id, first.ProcessId);
+        Assert.AreEqual("FF Music Fixture", second.Title);
+        Assert.AreEqual(browser.Id, second.ProcessId);
+    }
+
+    [TestMethod]
+    public async Task RegisteredPwasSharingAHostKeepDistinctNames()
+    {
+        var browser = await StartPlayer("Music", "FFWebHost", "FFWebHost", true);
+        using var registrations = new ShellRegistration();
+        string token = Guid.NewGuid().ToString("N");
+        string musicId = $"FFWebHost._crx_music{token}";
+        string radioId = $"FFWebHost._crx_radio{token}";
+        string executable = browser.MainModule!.FileName;
+        await registrations.RegisterAsync(musicId, "FF Music PWA " + token, executable);
+        await registrations.RegisterAsync(radioId, "FF Radio PWA " + token, executable);
+        var results = await DetectMany(musicId, radioId);
+        var music = results[0];
+        var radio = results[1];
+        Assert.AreEqual("FF Music PWA " + token, music.Title);
+        Assert.AreEqual("FF Radio PWA " + token, radio.Title);
+        Assert.IsTrue(music.HasIcon);
+        Assert.IsTrue(radio.HasIcon);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task MultiplePwasAndBrowsersDoNotResolveToHiddenDesktopPlayer(bool startHiddenPlayerFirst)
+    {
+        Process hiddenPlayer;
+        Process browser;
+        if (startHiddenPlayerFirst)
+        {
+            hiddenPlayer = await StartPlayer("Decoy", "FFMultiDesktop", @"FFMultiWeb\Desktop Music", false);
+            browser = await StartPlayer("Music", "FFMultiWeb", "FFMultiWeb", true);
+        }
+        else
+        {
+            browser = await StartPlayer("Music", "FFMultiWeb", "FFMultiWeb", true);
+            hiddenPlayer = await StartPlayer("Decoy", "FFMultiDesktop", @"FFMultiWeb\Desktop Music", false);
+        }
+        var otherBrowser = await StartPlayer("Decoy", "FFOtherWeb", "FFOtherWeb", true);
+        using var registrations = new ShellRegistration();
+        string token = Guid.NewGuid().ToString("N");
+        string[] ids = [
+            $"FFMultiWeb._crx_music{token}",
+            $"FFMultiWeb._crx_radio{token}",
+            $"FFOtherWeb._crx_video{token}"
+        ];
+        string[] names = ["FF Music " + token, "FF Radio " + token, "FF Video " + token];
+        await registrations.RegisterAsync(ids[0], names[0], browser.MainModule!.FileName);
+        await registrations.RegisterAsync(ids[1], names[1], browser.MainModule!.FileName);
+        await registrations.RegisterAsync(ids[2], names[2], otherBrowser.MainModule!.FileName);
+
+        var requests = ids.Concat(ids.Reverse()).ToArray();
+        var results = await DetectMany(requests);
+        var expectedNames = names.Concat(names.Reverse()).ToArray();
+        int?[] expectedPids = [browser.Id, browser.Id, otherBrowser.Id, otherBrowser.Id, browser.Id, browser.Id];
+        var failures = new List<string>();
+        for (int i = 0; i < results.Length; i++)
+        {
+            if (results[i].Title != expectedNames[i])
+                failures.Add($"{requests[i]}: expected name '{expectedNames[i]}', got '{results[i].Title}'.");
+            if (results[i].ProcessId != expectedPids[i])
+                failures.Add($"{requests[i]}: expected pid {expectedPids[i]}, got {results[i].ProcessId}.");
+            if (!results[i].HasIcon)
+                failures.Add($"{requests[i]}: icon missing.");
+            if (results[i].ProcessId == hiddenPlayer.Id)
+                failures.Add($"{requests[i]}: resolved to the hidden desktop player.");
+        }
+        Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+    }
+
+    [TestMethod]
+    public async Task InaccessibleCompetingProcessDoesNotPreventMatchingAccessiblePlayer()
+    {
+        var inaccessible = await StartPlayer("Decoy", "FFGuardFixture", "FFGuardFixture", true, denyInspection: true);
+        IntPtr handle = OpenProcess(0x410, false, inaccessible.Id);
+        if (handle != IntPtr.Zero)
+        {
+            CloseHandle(handle);
+            Assert.Inconclusive("Windows allowed process inspection despite the fixture's access restriction.");
+        }
+        Assert.AreEqual(5, Marshal.GetLastPInvokeError(), "The fixture must deny process inspection.");
+        using (var inspection = Process.GetProcessById(inaccessible.Id))
+            Assert.ThrowsExactly<Win32Exception>(() => _ = inspection.MainModule);
+
+        var player = await StartPlayer("Music", "FFAccessible", "FFAccessible", true);
+        var result = await Detect("FFGuardFixture.FFAccessible");
+        Assert.AreEqual("FF Music Fixture", result.Title);
+        Assert.AreEqual(player.Id, result.ProcessId);
+        Assert.IsTrue(result.HasIcon);
+    }
+
+    [TestMethod]
+    public async Task ExitedCompetingProcessDoesNotPreventMatchingRemainingPlayer()
+    {
+        var exiting = await StartPlayer("Decoy", "FFExiting", "FFExiting", true);
+        var player = await StartPlayer("Music", "FFRemaining", "FFRemaining", true);
+        using var probe = StartProbe("--interactive");
+        try
+        {
+            string? ready = await probe.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.AreEqual("READY", ready, "Probe did not start.");
+            var elapsed = Stopwatch.StartNew();
+            var beforeExit = await ProbeCommand(probe, "FFExiting.exe");
+            Assert.AreEqual(exiting.Id, beforeExit.ProcessId, "The exiting process was not resolved before exit.");
+            await exiting.StandardInput.WriteLineAsync();
+            await exiting.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+
+            var result = await ProbeCommand(probe, "FFExiting.FFRemaining");
+            if (elapsed.Elapsed >= TimeSpan.FromSeconds(5))
+                Assert.Inconclusive("The process snapshot may have expired before the second lookup.");
+            Assert.AreEqual("FF Music Fixture", result.Title);
+            Assert.AreEqual(player.Id, result.ProcessId);
+            Assert.IsTrue(result.HasIcon);
+        }
+        finally
+        {
+            probe.StandardInput.Close();
+            if (!probe.WaitForExit(5000))
+            {
+                probe.Kill(entireProcessTree: true);
+                probe.WaitForExit();
+            }
+        }
+    }
+
+    [TestMethod]
+    public async Task RegisteredLocalizedPlayerDoesNotResolveToDesktopDecoy()
+    {
+        await StartPlayer("Decoy", "FFDecoyFixture", "Telegram Desktop", true);
+        var player = await StartPlayer("Music", "Музыка", @"Программы\Музыка", true);
+        using var registrations = new ShellRegistration();
+        string token = Guid.NewGuid().ToString("N");
+        string id = $"fffixture.{token}.desktop.music";
+        string name = "FF Localized Music " + token;
+        await registrations.RegisterAsync(id, name, player.MainModule!.FileName);
+        var result = await Detect(id);
+        Assert.AreEqual(name, result.Title);
+        Assert.AreNotEqual(processes[0].Id, result.ProcessId);
+        Assert.IsTrue(result.HasIcon);
+    }
+
+    [TestMethod]
+    public async Task RegisteredOpaqueBrowserIdUsesShellName()
+    {
+        var browser = await StartPlayer("Music", "FFGeckoBrowser", "FFGeckoBrowser", true);
+        using var registrations = new ShellRegistration();
+        string id = Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
+        string name = "FF Gecko Browser " + id;
+        await registrations.RegisterAsync(id, name, browser.MainModule!.FileName);
+        var result = await Detect(id);
+        Assert.AreEqual(name, result.Title);
+        Assert.IsTrue(result.HasIcon);
+    }
+
+    private async Task<Process> StartPlayer(string fixture, string executableName, string folder, bool hasWindow,
+        bool denyInspection = false)
+    {
+        string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture);
+        string directory = Path.Combine(root, folder);
+        Directory.CreateDirectory(directory);
+        foreach (string file in Directory.EnumerateFiles(source))
+            File.Copy(file, Path.Combine(directory, Path.GetFileName(file)));
+
+        string original = fixture == "Music" ? "FFMusicFixture.exe" : "FFDecoyFixture.exe";
+        string exe = Path.Combine(directory, executableName + ".exe");
+        if (!string.Equals(original, Path.GetFileName(exe), StringComparison.OrdinalIgnoreCase))
+            File.Move(Path.Combine(directory, original), exe);
+
+        var start = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        if (hasWindow) start.ArgumentList.Add("--window");
+        if (denyInspection) start.ArgumentList.Add("--deny-inspection");
+        var process = Process.Start(start) ?? throw new InvalidOperationException("Failed to start fixture.");
+        processes.Add(process);
+        string? ready = await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        if (ready != "READY")
+        {
+            string error = process.HasExited ? await process.StandardError.ReadToEndAsync() : "fixture did not signal readiness";
+            Assert.Fail($"Fixture failed to start: {error}");
+        }
+        process.Refresh();
+        if (hasWindow)
+        {
+            var until = Stopwatch.StartNew();
+            while (process.MainWindowHandle == IntPtr.Zero && until.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(50);
+                process.Refresh();
+            }
+            Assert.AreNotEqual(IntPtr.Zero, process.MainWindowHandle, "Fixture window was not detected.");
+            Marshal.SetLastPInvokeError(0);
+            int style = GetWindowLong(process.MainWindowHandle, ExtendedStyle);
+            int error = Marshal.GetLastPInvokeError();
+            Assert.IsFalse(style == 0 && error != 0, $"Could not read fixture window style: {error}.");
+            Assert.AreNotEqual(0, style & ToolWindow, "Fixture window is not marked as a tool window.");
+            Assert.AreEqual(0, style & AppWindow, "Fixture window is marked for the taskbar.");
+        }
+        else
+            Assert.AreEqual(IntPtr.Zero, process.MainWindowHandle);
+        return process;
+    }
+
+    private static async Task<DetectionResult> Detect(string id) => (await DetectMany(id))[0];
+
+    private static async Task<DetectionResult[]> DetectMany(params string[] ids)
+    {
+        using var probe = StartProbe(ids);
+        Task<string> output = probe.StandardOutput.ReadToEndAsync();
+        Task<string> error = probe.StandardError.ReadToEndAsync();
+        try
+        {
+            await probe.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        catch (TimeoutException)
+        {
+            probe.Kill(entireProcessTree: true);
+            await probe.WaitForExitAsync();
+            throw;
+        }
+
+        string stdout = await output;
+        string stderr = await error;
+        Assert.AreEqual(0, probe.ExitCode, $"Probe failed: {stderr}\n{stdout}");
+        var results = JsonSerializer.Deserialize<DetectionResult[]>(stdout)
+            ?? throw new InvalidOperationException($"Invalid probe output: {stdout}");
+        Assert.AreEqual(ids.Length, results.Length, "Probe did not return one result per session ID.");
+        return results;
+    }
+
+    private static Process StartProbe(params string[] args)
+    {
+        string exe = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Probe", "Probe.exe");
+        var start = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        foreach (string arg in args) start.ArgumentList.Add(arg);
+        return Process.Start(start) ?? throw new InvalidOperationException("Failed to start probe.");
+    }
+
+    private static async Task<DetectionResult> ProbeCommand(Process probe, string id)
+    {
+        await probe.StandardInput.WriteLineAsync(id);
+        string? output = await probe.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        if (output == null)
+            throw new InvalidOperationException($"Probe exited without a result: {await probe.StandardError.ReadToEndAsync()}");
+        return JsonSerializer.Deserialize<DetectionResult>(output)
+            ?? throw new InvalidOperationException($"Invalid probe output: {output}");
+    }
+}

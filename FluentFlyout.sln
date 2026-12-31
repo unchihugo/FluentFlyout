@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.3.11222.16
@@ -8,6 +8,8 @@ EndProject
 Project("{C7167F0D-BC9F-4E6E-AFE1-012C56B48DB5}") = "FluentFlyoutMSIX", "FluentFlyoutMSIX\FluentFlyoutMSIX.wapproj", "{7C7CB0B2-26B9-4B8B-B5E8-30ABF5E2B331}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentFlyout.SourceGenerators", "FluentFlyout.SourceGenerators\FluentFlyout.SourceGenerators.csproj", "{5DB1F6F1-940A-4174-BF1C-4DF0739058B6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentFlyout.Tests", "FluentFlyout.Tests\FluentFlyout.Tests.csproj", "{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -133,6 +135,36 @@ Global
 		{5DB1F6F1-940A-4174-BF1C-4DF0739058B6}.Release|x64.Build.0 = Release|Any CPU
 		{5DB1F6F1-940A-4174-BF1C-4DF0739058B6}.Release|x86.ActiveCfg = Release|Any CPU
 		{5DB1F6F1-940A-4174-BF1C-4DF0739058B6}.Release|x86.Build.0 = Release|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|ARM.ActiveCfg = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|ARM.Build.0 = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|ARM64.Build.0 = Debug|ARM64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|x64.ActiveCfg = Debug|x64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|x64.Build.0 = Debug|x64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Debug|x86.Build.0 = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|Any CPU.ActiveCfg = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|Any CPU.Build.0 = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|ARM.ActiveCfg = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|ARM.Build.0 = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|ARM64.ActiveCfg = Debug|ARM64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|ARM64.Build.0 = Debug|ARM64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|x64.ActiveCfg = Debug|x64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|x64.Build.0 = Debug|x64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|x86.ActiveCfg = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.GitHub Release|x86.Build.0 = Debug|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|ARM.ActiveCfg = Release|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|ARM.Build.0 = Release|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|ARM64.ActiveCfg = Release|ARM64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|ARM64.Build.0 = Release|ARM64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|x64.ActiveCfg = Release|x64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|x64.Build.0 = Release|x64
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|x86.ActiveCfg = Release|Any CPU
+		{5406F8CC-98BD-4F22-9DC6-73F771B1FB6F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

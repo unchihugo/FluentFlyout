@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FixtureName>Music</FixtureName>
+    <AssemblyName>FFMusicFixture</AssemblyName>
+    <AssemblyTitle>FF Music Fixture</AssemblyTitle>
+    <Description>FF Music Fixture</Description>
+  </PropertyGroup>
+  <Import Project="..\Fixture.props" />
+</Project>

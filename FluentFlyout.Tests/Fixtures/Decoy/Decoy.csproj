@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <FixtureName>Decoy</FixtureName>
+    <AssemblyName>FFDecoyFixture</AssemblyName>
+    <AssemblyTitle>FF Decoy Fixture</AssemblyTitle>
+    <Description>FF Decoy Fixture</Description>
+  </PropertyGroup>
+  <Import Project="..\Fixture.props" />
+</Project>
