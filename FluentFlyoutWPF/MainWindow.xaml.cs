@@ -1643,14 +1643,17 @@ public partial class MainWindow : MicaWindow
     // holds a display power request while media plays; setting: KeepScreenOnDuringPlayback
     public void UpdateScreenAwakeState()
     {
-        if (!Dispatcher.CheckAccess())
+        // the execution state is thread-affine: evaluate on the UI thread only
+        Dispatcher.Invoke(() =>
         {
-            Dispatcher.Invoke(UpdateScreenAwakeState);
-            return;
-        }
+            if (!SettingsManager.Current.KeepScreenOnDuringPlayback)
+            {
+                SetScreenAwake(false);
+                return;
+            }
 
-        // media and timeline events refresh the request while playing
-        SetScreenAwake(IsAnySessionPlaying() && SettingsManager.Current.KeepScreenOnDuringPlayback);
+            SetScreenAwake(IsAnySessionPlaying());
+        });
     }
 
     private bool IsAnySessionPlaying()
