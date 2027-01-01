@@ -26,6 +26,11 @@ public partial class TaskbarWidgetPage : Page
             value => SettingsManager.Current.TaskbarWidgetSelectedMonitor = value);
     }
 
+    private void TaskbarLyrics_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        SettingsWindow.NavigateToPage(typeof(TaskbarLyricsPage));
+    }
+
     private void AppFiltering_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         SettingsWindow.NavigateToPage(typeof(AppFilteringPage));

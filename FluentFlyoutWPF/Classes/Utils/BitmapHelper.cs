@@ -126,12 +126,32 @@ internal static class BitmapHelper
     }
 
     internal static BitmapImage? GetThumbnail(IRandomAccessStreamReference? thumbnail, int maxThumbnailSize = _maxThumbnailSize)
+        => GetThumbnail(thumbnail, out _, maxThumbnailSize);
+
+    internal static BitmapImage? GetThumbnail(IRandomAccessStreamReference? thumbnail, out int hashCode, int maxThumbnailSize = _maxThumbnailSize)
     {
+        hashCode = 0;
         if (thumbnail == null)
             return null;
 
-        int hashCode = GetStableThumbnailHash(thumbnail);
+        byte[] bytes;
+        try
+        {
+            using var imageStream = thumbnail.OpenReadAsync().GetAwaiter().GetResult().AsStreamForRead();
+            using var copy = new MemoryStream();
+            imageStream.CopyTo(copy);
+            bytes = copy.ToArray();
+        }
+        catch (Exception ex)
+        {
+            Logger.Info(ex, "Failed to load thumbnail image");
+            return null;
+        }
 
+        if (bytes.Length == 0)
+            return null;
+
+        hashCode = BitConverter.ToInt32(SHA256.HashData(bytes), 0);
         if (hashCode == 0)
             return null;
 
@@ -146,14 +166,6 @@ internal static class BitmapHelper
 
         try
         {
-            byte[] bytes;
-            using (var imageStream = thumbnail.OpenReadAsync().GetAwaiter().GetResult().AsStreamForRead())
-            using (var copy = new MemoryStream())
-            {
-                imageStream.CopyTo(copy);
-                bytes = copy.ToArray();
-            }
-
             using (var imageStream = new MemoryStream(bytes))
             {
                 // initialize the BitmapImage

@@ -714,6 +714,37 @@ public partial class UserSettings : ObservableObject
     public partial int TaskbarVisualizerAudioPeakLevel { get; set; }
 
     /// <summary>
+    /// Gets or sets whether synced taskbar lyrics are displayed next to the taskbar widget.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool TaskbarLyricsEnabled { get; set; }
+
+    /// <summary>
+    /// Position of the taskbar lyrics extension relative to the taskbar widget/visualizer.
+    /// 0 = Left, 1 = Right.
+    /// </summary>
+    [ObservableProperty]
+    public partial int TaskbarLyricsPosition { get; set; }
+
+    /// <summary>
+    /// Horizontal logical width of the taskbar lyrics control (150-600).
+    /// </summary>
+    [ObservableProperty]
+    public partial int TaskbarLyricsWidth { get; set; }
+
+    /// <summary>
+    /// Timing offset in milliseconds for synced lyrics (-2000 to 2000).
+    /// </summary>
+    [ObservableProperty]
+    public partial int TaskbarLyricsOffsetMs { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether word-by-word karaoke fill is enabled when word-synced lyrics are available.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool TaskbarLyricsKaraokeEnabled { get; set; }
+
+    /// <summary>
     /// Gets whether premium features are unlocked (runtime only, not persisted)
     /// </summary>
     [XmlIgnore]
@@ -881,6 +912,11 @@ public partial class UserSettings : ObservableObject
         TaskbarVisualizerAudioSensitivity = 2;
         TaskbarVisualizerAudioPeakLevel = 3;
         TaskbarVisualizerBaselineAutoHide = false;
+        TaskbarLyricsEnabled = false;
+        TaskbarLyricsPosition = 1;
+        TaskbarLyricsWidth = 280;
+        TaskbarLyricsOffsetMs = 0;
+        TaskbarLyricsKaraokeEnabled = true;
         VolumeControlEnabled = false;
         VolumeFlyoutShortcutEnabled = true;
         VolumeControlAboveMediaFlyout = false;
@@ -1146,12 +1182,49 @@ public partial class UserSettings : ObservableObject
         TaskbarVisualizerHasContent = !newValue;
     }
 
+    partial void OnTaskbarLyricsEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        UpdateTaskbar();
+    }
+
+    partial void OnTaskbarLyricsPositionChanged(int oldValue, int newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        UpdateTaskbar();
+    }
+
+    partial void OnTaskbarLyricsWidthChanged(int oldValue, int newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        UpdateTaskbar();
+    }
+
+    partial void OnTaskbarLyricsOffsetMsChanged(int oldValue, int newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        if (Application.Current?.MainWindow is MainWindow mainWindow)
+        {
+            mainWindow.taskbarWindow?.TaskbarLyrics?.RefreshCurrentLyric();
+        }
+    }
+
+    partial void OnTaskbarLyricsKaraokeEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+        if (Application.Current?.MainWindow is MainWindow mainWindow)
+        {
+            mainWindow.taskbarWindow?.TaskbarLyrics?.RefreshKaraokeMode();
+        }
+    }
+
     partial void OnUseAlbumArtAsAccentColorChanged(bool oldValue, bool newValue)
     {
         if (oldValue == newValue || _initializing) return;
         BitmapHelper.GetDominantColors(1);
         MainWindow mainWindow = (MainWindow)Application.Current.MainWindow;
         mainWindow.taskbarWindow?.Widget?.UpdateCoverProgressColor();
+        mainWindow.taskbarWindow?.TaskbarLyrics?.UpdateCoverColor();
     }
 
     partial void OnAppFilteringEnabledChanged(bool oldValue, bool newValue)

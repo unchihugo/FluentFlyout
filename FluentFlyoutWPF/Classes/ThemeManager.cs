@@ -130,6 +130,7 @@ internal static class ThemeManager
                 return;
 
             mainWindow.taskbarWindow?.Widget?.ApplyWindowsTheme();
+            mainWindow.taskbarWindow?.TaskbarLyrics?.ApplyWindowsTheme();
         });
     }
 }
