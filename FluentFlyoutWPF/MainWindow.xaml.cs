@@ -722,28 +722,37 @@ public partial class MainWindow : MicaWindow
 
     public void UpdateTaskbar()
     {
-        var activeSession = GetActiveMediaSession();
-        if (!mediaManager.IsStarted || activeSession == null)
-        {
-            taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
-            UpdateTaskbarPlaybackProgress();
-            return;
-        }
-
-        var songInfo = TryGetMediaProperties(activeSession.ControlSession);
-        if (songInfo == null)
-            return;
-
-        var playbackInfo = activeSession.ControlSession.GetPlaybackInfo();
-        var thumbnail = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
-        var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(activeSession.Id).Item2;
-        BitmapHelper.GetDominantColors(1);
-        var (tbDuration, tbPosition) = GetSessionTimelineSeconds(activeSession);
-        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon, tbDuration, tbPosition);
-        UpdateTaskbarPlaybackProgress(activeSession);
+        ScheduleMediaUpdate(MediaUpdateFlags.ForceTaskbar);
     }
 
     internal void RefreshTaskbarPlaybackProgress() => UpdateTaskbarPlaybackProgress();
+
+    internal async Task<bool> SeekActiveMediaAsync(double targetSeconds)
+    {
+        var session = GetActiveMediaSession();
+        if (session?.ControlSession == null)
+            return false;
+
+        try
+        {
+            var timeline = session.ControlSession.GetTimelineProperties();
+            TimeSpan start = timeline?.StartTime ?? TimeSpan.Zero;
+            TimeSpan seekPosition = start + TimeSpan.FromSeconds(Math.Max(0, targetSeconds));
+
+            if (timeline != null && timeline.MaxSeekTime > start && seekPosition > timeline.MaxSeekTime)
+                seekPosition = timeline.MaxSeekTime;
+
+            if (seekPosition == TimeSpan.Zero)
+                seekPosition = TimeSpan.FromMilliseconds(100);
+
+            return await session.ControlSession.TryChangePlaybackPositionAsync(seekPosition.Ticks);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to seek active media session");
+            return false;
+        }
+    }
 
     private static (double DurationSeconds, double PositionSeconds) GetSessionTimelineSeconds(MediaSession? session)
     {
@@ -830,40 +839,160 @@ public partial class MainWindow : MicaWindow
         }
     }
 
-    private void CurrentSession_OnPlaybackStateChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo = null)
+    [Flags]
+    private enum MediaUpdateFlags
     {
-#if DEBUG
-        Logger.Debug("Playback state changed: " + mediaSession.Id + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
-#endif     
-        pauseOtherMediaSessionsIfNeeded(mediaSession);
+        None = 0,
+        ForceTaskbar = 1,
+        MediaProperty = 2,
+        PlaybackState = 4
+    }
 
-        var focusedSession = GetActiveMediaSession();
-        if (focusedSession == null)
+    private long _mediaUpdateVersion;
+    private int _mediaUpdateState; // 0 = idle, 1 = running, 2 = rerun needed
+    private int _pendingUpdateFlags;
+    private MediaSession? _pendingPauseCheckSession;
+
+    private void ScheduleMediaUpdate(MediaUpdateFlags flags, MediaSession? pauseCheckSession = null)
+    {
+        if (pauseCheckSession != null && SettingsManager.Current.PauseOtherSessionsEnabled)
+            Volatile.Write(ref _pendingPauseCheckSession, pauseCheckSession);
+
+        Interlocked.Or(ref _pendingUpdateFlags, (int)flags);
+        Interlocked.Increment(ref _mediaUpdateVersion);
+
+        if (Interlocked.Exchange(ref _mediaUpdateState, 2) == 0)
+            _ = Task.Run(ProcessPendingMediaUpdates);
+    }
+
+    private void ProcessPendingMediaUpdates()
+    {
+        while (true)
+        {
+            Interlocked.Exchange(ref _mediaUpdateState, 1);
+
+            try
+            {
+                long version = Volatile.Read(ref _mediaUpdateVersion);
+                var flags = (MediaUpdateFlags)Interlocked.Exchange(ref _pendingUpdateFlags, 0);
+                var pauseSession = Interlocked.Exchange(ref _pendingPauseCheckSession, null);
+
+                if (pauseSession != null)
+                    pauseOtherMediaSessionsIfNeeded(pauseSession);
+
+                ExecuteMediaUpdate(flags, version);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Error processing media update");
+            }
+
+            if (Interlocked.CompareExchange(ref _mediaUpdateState, 0, 1) == 1)
+                return;
+        }
+    }
+
+    private void ExecuteMediaUpdate(MediaUpdateFlags flags, long version)
+    {
+        var activeSession = GetActiveMediaSession();
+        if (!mediaManager.IsStarted || activeSession == null)
         {
             taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
             UpdateTaskbarPlaybackProgress();
             return;
         }
 
-        var tbSongInfo = TryGetMediaProperties(focusedSession.ControlSession);
-        if (tbSongInfo != null)
-        {
-            var tbThumbnail = BitmapHelper.GetThumbnail(tbSongInfo.Thumbnail);
-            var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(focusedSession.Id).Item2;
-            BitmapHelper.GetDominantColors(1);
-            var tbPlayback = focusedSession.ControlSession.GetPlaybackInfo();
-            var (tbDuration, tbPosition) = GetSessionTimelineSeconds(focusedSession);
+        var songInfo = TryGetMediaProperties(activeSession.ControlSession);
+        if (songInfo == null)
+            return;
 
-            taskbarWindow?.UpdateUi(tbSongInfo.Title, tbSongInfo.Artist, tbThumbnail, tbPlayback?.PlaybackStatus, tbPlayback?.Controls, mediaPlayerIcon, tbDuration, tbPosition);
+        if (version != Volatile.Read(ref _mediaUpdateVersion))
+            return;
+
+        var playbackInfo = activeSession.ControlSession.GetPlaybackInfo();
+        if (playbackInfo == null)
+            return;
+
+        var thumbnail = BitmapHelper.GetThumbnail(songInfo.Thumbnail, out int checkThumbnail);
+        if (version != Volatile.Read(ref _mediaUpdateVersion))
+            return;
+
+        string check = songInfo.Title + songInfo.Artist + playbackInfo.PlaybackStatus;
+        bool onlyThumbnailChanged = false;
+        bool isDuplicate = false;
+        if (previousMediaProperty == check)
+        {
+            onlyThumbnailChanged = true;
+            if (previousMediaPropertyThumbnail == checkThumbnail)
+                isDuplicate = true;
         }
 
-        UpdateTaskbarPlaybackProgress(focusedSession);
+        previousMediaProperty = check;
+        previousMediaPropertyThumbnail = checkThumbnail;
 
-        if (IsVisible)
+        if (isDuplicate && !flags.HasFlag(MediaUpdateFlags.ForceTaskbar))
+            return;
+
+        var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(activeSession.Id).Item2;
+        BitmapHelper.GetDominantColors(1);
+
+        if (version != Volatile.Read(ref _mediaUpdateVersion))
+            return;
+
+        var (tbDuration, tbPosition) = GetSessionTimelineSeconds(activeSession);
+        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon, tbDuration, tbPosition);
+        UpdateTaskbarPlaybackProgress(activeSession);
+
+        if (flags.HasFlag(MediaUpdateFlags.MediaProperty) && SettingsManager.Current.NextUpEnabled && !FullscreenDetector.IsFullscreenApplicationRunning()) // show NextUpWindow if enabled in settings
         {
-            UpdateUI(focusedSession);
-            HandlePlayBackState(playbackInfo?.PlaybackStatus);
+            void createNewNextUpWindow()
+            {
+                if (nextUpWindow == null && playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) // double-check within the Dispatcher to prevent race conditions
+                {
+                    nextUpWindow = new NextUpWindow(songInfo.Title, songInfo.Artist, thumbnail);
+                    currentTitle = songInfo.Title;
+                    nextUpWindow.Closed += (s, e) => nextUpWindow = null; // set nextUpWindow to null when closed
+                }
+            }
+
+            if (nextUpWindow == null && IsVisible == false && songInfo.Thumbnail != null && currentTitle != songInfo.Title)
+            {
+                Dispatcher.BeginInvoke(createNewNextUpWindow);
+            }
+            else if (nextUpWindow != null && !onlyThumbnailChanged)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (nextUpWindow != null)
+                    {
+                        WindowHelper.SetVisibility(nextUpWindow, false); // prevents rare flickering during rapid closing
+                        nextUpWindow.Close(); // must be cleared by the Closed event
+                    }
+                    createNewNextUpWindow();
+                });
+            }
+            else if (nextUpWindow != null && songInfo.Thumbnail != null)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    nextUpWindow?.UpdateThumbnail(thumbnail);
+                });
+            }
         }
+
+        if ((flags.HasFlag(MediaUpdateFlags.MediaProperty) || flags.HasFlag(MediaUpdateFlags.PlaybackState)) && IsVisible)
+        {
+            HandlePlayBackState(playbackInfo.PlaybackStatus);
+            UpdateUI(activeSession);
+        }
+    }
+
+    private void CurrentSession_OnPlaybackStateChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionPlaybackInfo? playbackInfo = null)
+    {
+#if DEBUG
+        Logger.Debug("Playback state changed: " + mediaSession.Id + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
+#endif
+        ScheduleMediaUpdate(MediaUpdateFlags.ForceTaskbar | MediaUpdateFlags.PlaybackState, mediaSession);
     }
 
     // for determining whether MediaPropertyChanged has no changes
@@ -878,92 +1007,7 @@ public partial class MainWindow : MicaWindow
 #if DEBUG
         Logger.Debug("Media property changed: " + mediaProperties.Title + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
 #endif
-        var currentActiveSession = GetActiveMediaSession();
-        if (currentActiveSession == null)
-        {
-            taskbarWindow?.UpdateUi("-", "-", null, GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed);
-            UpdateTaskbarPlaybackProgress();
-            return;
-        }
-
-        var songInfo = TryGetMediaProperties(currentActiveSession.ControlSession);
-        if (songInfo == null)
-            return;
-
-        var playbackInfo = currentActiveSession.ControlSession.GetPlaybackInfo();
-
-        string check = songInfo.Title + songInfo.Artist + playbackInfo.PlaybackStatus;
-        int checkThumbnail = BitmapHelper.GetStableThumbnailHash(songInfo.Thumbnail);
-        bool onlyThumbnailChanged = false;
-        if (previousMediaProperty == check)
-        {
-            onlyThumbnailChanged = true;
-            if (previousMediaPropertyThumbnail == checkThumbnail)
-                return; // prevent multiple calls for the same song info
-        }
-
-        previousMediaProperty = check;
-        previousMediaPropertyThumbnail = checkThumbnail;
-
-        var thumbnail = BitmapHelper.GetThumbnail(songInfo.Thumbnail);
-        var mediaPlayerIcon = MediaPlayerData.GetAndCacheMediaPlayerData(currentActiveSession.Id).Item2;
-        BitmapHelper.GetDominantColors(1);
-
-        var (tbDuration, tbPosition) = GetSessionTimelineSeconds(currentActiveSession);
-        taskbarWindow?.UpdateUi(songInfo.Title, songInfo.Artist, thumbnail, playbackInfo.PlaybackStatus, playbackInfo.Controls, mediaPlayerIcon, tbDuration, tbPosition);
-        UpdateTaskbarPlaybackProgress(currentActiveSession);
-
-        pauseOtherMediaSessionsIfNeeded(mediaSession);
-
-        if (SettingsManager.Current.NextUpEnabled && !FullscreenDetector.IsFullscreenApplicationRunning()) // show NextUpWindow if enabled in settings
-        {
-            void createNewNextUpWindow()
-            {
-                Dispatcher.Invoke(() =>
-                {
-                    if (nextUpWindow == null && playbackInfo.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) // double-check within the Dispatcher to prevent race conditions
-                    {
-                        nextUpWindow = new NextUpWindow(songInfo.Title, songInfo.Artist, thumbnail);
-                        currentTitle = songInfo.Title;
-                        nextUpWindow.Closed += (s, e) => nextUpWindow = null; // set nextUpWindow to null when closed
-                    }
-                });
-            }
-
-            if (nextUpWindow == null && IsVisible == false && songInfo.Thumbnail != null && currentTitle != songInfo.Title)
-            {
-                createNewNextUpWindow();
-            }
-            else if (nextUpWindow != null && !onlyThumbnailChanged)
-            {
-                Dispatcher.Invoke(() =>
-                {
-                    if (nextUpWindow != null)
-                    {
-                        WindowHelper.SetVisibility(nextUpWindow, false); // prevents rare flickering during rapid closing
-                        nextUpWindow.Close(); // must be cleared by the Closed event
-                    }
-                });
-                createNewNextUpWindow();
-            }
-            else if (nextUpWindow != null && songInfo.Thumbnail != null)
-            {
-                Dispatcher.Invoke(() =>
-                {
-                    nextUpWindow?.UpdateThumbnail(thumbnail);
-                });
-            }
-        }
-
-        if (IsVisible)
-        {
-            var focusedSession = GetActiveMediaSession();
-            if (focusedSession != null)
-            {
-                HandlePlayBackState(focusedSession.ControlSession.GetPlaybackInfo()?.PlaybackStatus);
-                UpdateUI(focusedSession);
-            }
-        }
+        ScheduleMediaUpdate(MediaUpdateFlags.MediaProperty, mediaSession);
     }
 
     private void MediaManager_OnAnyTimelinePropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties timelineProperties)
@@ -974,7 +1018,7 @@ public partial class MainWindow : MicaWindow
 
         if (_seekBarEnabled)
         {
-            Dispatcher.Invoke(() =>
+            Dispatcher.BeginInvoke(() =>
             {
                 if (Visibility != Visibility.Visible || _isHiding || _isDragging) return;
 

@@ -13,15 +13,18 @@
              FlowDirection="{Binding FlowDirection}">
     <Border Name="MainBorder"
             CornerRadius="6"
+            Cursor="Hand"
             MouseEnter="MainBorder_MouseEnter"
             MouseLeave="MainBorder_MouseLeave"
+            MouseWheel="MainBorder_MouseWheel"
+            MouseLeftButtonUp="MainBorder_MouseLeftButtonUp"
             ClipToBounds="True">
         <Grid>
             <Border Name="TopBorder" BorderThickness="0,1.25,0,0" CornerRadius="5" Margin="0,0,0,1.25">
-                <Grid Name="ContentGrid" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,8,0" RenderTransformOrigin="0,0.5">
-                    <Grid.RenderTransform>
+                <Grid Name="ContentGrid" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="8,0,8,0">
+                    <Grid.LayoutTransform>
                         <ScaleTransform ScaleX="0.9" ScaleY="0.9" />
-                    </Grid.RenderTransform>
+                    </Grid.LayoutTransform>
                     <Grid x:Name="LyricsViewport" ClipToBounds="True">
                         <Canvas x:Name="OutgoingLyricContainer" ClipToBounds="True" Height="21" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0">
                             <Canvas.RenderTransform>

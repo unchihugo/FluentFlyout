@@ -620,48 +620,51 @@ public partial class TaskbarWidgetControl : UserControl
 
     public void UpdateUi(string title, string artist, BitmapImage? icon, GlobalSystemMediaTransportControlsSessionPlaybackStatus? playbackStatus, GlobalSystemMediaTransportControlsSessionPlaybackControls? playbackControls = null, ImageSource? mediaPlayerIcon = null)
     {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => UpdateUi(title, artist, icon, playbackStatus, playbackControls, mediaPlayerIcon));
+            return;
+        }
+
         if (title == "-" && artist == "-")
         {
             // No media playing, hide UI
-            Dispatcher.Invoke(() =>
+            _actualTitle = string.Empty;
+            _actualArtist = string.Empty;
+            _songInfoTooltip = string.Empty;
+            _appVolume = null;
+            _timelinePosition = TimeSpan.Zero;
+            _timelineDuration = TimeSpan.Zero;
+            _timelineIsPlaying = false;
+            _seekbarTimer.Stop();
+            MediaPlayerIconImage.Source = null;
+            MediaPlayerIconImage.Visibility = Visibility.Collapsed;
+            UpdateAlbumArtCutoutMask(false);
+            SongImagePlaceholder.SetResourceReference(ForegroundProperty, "MicaWPF.Brushes.SystemAccentColorTertiary");
+
+            if (SettingsManager.Current.TaskbarWidgetHideCompletely)
             {
-                _actualTitle = string.Empty;
-                _actualArtist = string.Empty;
-                _songInfoTooltip = string.Empty;
-                _appVolume = null;
-                _timelinePosition = TimeSpan.Zero;
-                _timelineDuration = TimeSpan.Zero;
-                _timelineIsPlaying = false;
-                _seekbarTimer.Stop();
-                MediaPlayerIconImage.Source = null;
-                MediaPlayerIconImage.Visibility = Visibility.Collapsed;
-                UpdateAlbumArtCutoutMask(false);
-                SongImagePlaceholder.SetResourceReference(ForegroundProperty, "MicaWPF.Brushes.SystemAccentColorTertiary");
+                Visibility = Visibility.Collapsed;
+                return;
+            }
 
-                if (SettingsManager.Current.TaskbarWidgetHideCompletely)
-                {
-                    Visibility = Visibility.Collapsed;
-                    return;
-                }
+            ControlsStackPanel.Visibility = Visibility.Collapsed;
+            SongTitle.Text = string.Empty;
+            SongArtist.Text = string.Empty;
+            SongInfoStackPanel.Visibility = Visibility.Collapsed;
+            SongInfoStackPanel.ToolTip = string.Empty;
+            SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
+            SongImagePlaceholder.Visibility = Visibility.Visible;
+            _songCover.Source = null;
+            BackgroundImage.Source = null;
+            SongImageBorder.Margin = new Thickness(0, 0, 0, -3); // align music note better when no cover
 
-                ControlsStackPanel.Visibility = Visibility.Collapsed;
-                SongTitle.Text = string.Empty;
-                SongArtist.Text = string.Empty;
-                SongInfoStackPanel.Visibility = Visibility.Collapsed;
-                SongInfoStackPanel.ToolTip = string.Empty;
-                SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
-                SongImagePlaceholder.Visibility = Visibility.Visible;
-                _songCover.Source = null;
-                BackgroundImage.Source = null;
-                SongImageBorder.Margin = new Thickness(0, 0, 0, -3); // align music note better when no cover
+            MainBorder.Background = new SolidColorBrush(Colors.Transparent);
+            MainBorder.Background.Opacity = 0;
+            TopBorder.BorderBrush = Brushes.Transparent;
+            UpdateSeekbarPresentation();
 
-                MainBorder.Background = new SolidColorBrush(Colors.Transparent);
-                MainBorder.Background.Opacity = 0;
-                TopBorder.BorderBrush = Brushes.Transparent;
-                UpdateSeekbarPresentation();
-
-                Visibility = Visibility.Visible;
-            });
+            Visibility = Visibility.Visible;
             return;
         }
 
@@ -672,119 +675,113 @@ public partial class TaskbarWidgetControl : UserControl
         }
 
         // adjust UI based on available controls
-        Dispatcher.Invoke(() =>
+        if (SettingsManager.Current.TaskbarWidgetControlsEnabled && playbackControls != null)
         {
-            if (SettingsManager.Current.TaskbarWidgetControlsEnabled && playbackControls != null)
-            {
-                PreviousButton.IsHitTestVisible = playbackControls.IsPreviousEnabled;
-                PlayPauseButton.IsHitTestVisible = playbackControls.IsPauseEnabled || playbackControls.IsPlayEnabled;
-                NextButton.IsHitTestVisible = playbackControls.IsNextEnabled;
+            PreviousButton.IsHitTestVisible = playbackControls.IsPreviousEnabled;
+            PlayPauseButton.IsHitTestVisible = playbackControls.IsPauseEnabled || playbackControls.IsPlayEnabled;
+            NextButton.IsHitTestVisible = playbackControls.IsNextEnabled;
 
-                PreviousButton.Opacity = playbackControls.IsPreviousEnabled ? 1 : 0.5;
-                PlayPauseButton.Opacity = (playbackControls.IsPauseEnabled || playbackControls.IsPlayEnabled) ? 1 : 0.5;
-                NextButton.Opacity = playbackControls.IsNextEnabled ? 1 : 0.5;
-            }
-            else
-            {
-                PreviousButton.IsHitTestVisible = false;
-                PlayPauseButton.IsHitTestVisible = false;
-                NextButton.IsHitTestVisible = false;
-
-                PreviousButton.Opacity = 0.5;
-                NextButton.Opacity = 0.5;
-                PlayPauseButton.Opacity = 0.5;
-            }
-        });
-
-        Dispatcher.Invoke(() =>
+            PreviousButton.Opacity = playbackControls.IsPreviousEnabled ? 1 : 0.5;
+            PlayPauseButton.Opacity = (playbackControls.IsPauseEnabled || playbackControls.IsPlayEnabled) ? 1 : 0.5;
+            NextButton.Opacity = playbackControls.IsNextEnabled ? 1 : 0.5;
+        }
+        else
         {
-            string newTitle = !string.IsNullOrEmpty(title) ? title : "-";
-            string newArtist = artist ?? string.Empty;
+            PreviousButton.IsHitTestVisible = false;
+            PlayPauseButton.IsHitTestVisible = false;
+            NextButton.IsHitTestVisible = false;
 
-            if (_actualTitle != newTitle || _actualArtist != newArtist)
+            PreviousButton.Opacity = 0.5;
+            NextButton.Opacity = 0.5;
+            PlayPauseButton.Opacity = 0.5;
+        }
+
+        string newTitle = !string.IsNullOrEmpty(title) ? title : "-";
+        string newArtist = artist ?? string.Empty;
+
+        if (_actualTitle != newTitle || _actualArtist != newArtist)
+        {
+            // changed info
+            if (SettingsManager.Current.TaskbarWidgetAnimated)
             {
-                // changed info
-                if (SettingsManager.Current.TaskbarWidgetAnimated)
-                {
-                    AnimateEntrance();
-                }
-
-                _actualTitle = newTitle;
-                _actualArtist = newArtist;
-
-                _timelinePosition = TimeSpan.Zero;
-                _timelineDuration = TimeSpan.Zero;
-                SongTitle.Text = _actualTitle;
-                SongArtist.Text = _actualArtist;
+                AnimateEntrance();
             }
 
-            // Update tooltip with song info and the active app volume
-            _songInfoTooltip = string.Empty;
-            _songInfoTooltip += !string.IsNullOrEmpty(title) ? title : string.Empty;
-            _songInfoTooltip += !string.IsNullOrEmpty(artist) ? "\n\n" + artist : string.Empty;
-            _appVolume = _mainWindow?.GetActiveMediaAppVolume();
-            UpdateSongInfoTooltip();
+            _actualTitle = newTitle;
+            _actualArtist = newArtist;
 
-            if (SettingsManager.Current.TaskbarWidgetControlsEnabled)
-            {
-                PlayPauseButton.Icon = _isPaused ? new SymbolIcon(SymbolRegular.Play24, filled: true) : new SymbolIcon(SymbolRegular.Pause24, filled: true);
-            }
+            _timelinePosition = TimeSpan.Zero;
+            _timelineDuration = TimeSpan.Zero;
+            SongTitle.Text = _actualTitle;
+            SongArtist.Text = _actualArtist;
+        }
 
-            // change color of icon
-            SolidColorBrush brush = BitmapHelper.SavedDominantColors.Count > 0 ?
-                BitmapHelper.SavedDominantColors.Last()
-                : (SolidColorBrush)Application.Current.TryFindResource("MicaWPF.Brushes.SystemAccentColorTertiary");
-            SongImagePlaceholder.Foreground = brush;
-            UpdateCoverProgressColor();
+        // Update tooltip with song info and the active app volume
+        _songInfoTooltip = string.Empty;
+        _songInfoTooltip += !string.IsNullOrEmpty(title) ? title : string.Empty;
+        _songInfoTooltip += !string.IsNullOrEmpty(artist) ? "\n\n" + artist : string.Empty;
+        _appVolume = _mainWindow?.GetActiveMediaAppVolume();
+        UpdateSongInfoTooltip();
 
-            if (icon != null)
-            {
-                if (_isPaused && SettingsManager.Current.TaskbarWidgetShowPauseOverlay)
-                { // show pause icon overlay
-                    SongImagePlaceholder.Symbol = SymbolRegular.Pause24;
-                    SongImagePlaceholder.Visibility = Visibility.Visible;
-                    SongImage.Opacity = 0.4;
-                }
-                else
-                {
-                    SongImagePlaceholder.Visibility = Visibility.Collapsed;
-                    SongImage.Opacity = 1;
-                }
-                _songCover.Source = icon;
-                BackgroundImage.Source = icon;
-                SongImageBorder.Margin = new Thickness(0, 0, 0, 0); // align image better when cover is present
-            }
-            else
-            {
-                SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
+        if (SettingsManager.Current.TaskbarWidgetControlsEnabled)
+        {
+            PlayPauseButton.Icon = _isPaused ? new SymbolIcon(SymbolRegular.Play24, filled: true) : new SymbolIcon(SymbolRegular.Pause24, filled: true);
+        }
+
+        // change color of icon
+        SolidColorBrush brush = BitmapHelper.SavedDominantColors.Count > 0 ?
+            BitmapHelper.SavedDominantColors.Last()
+            : (SolidColorBrush)Application.Current.TryFindResource("MicaWPF.Brushes.SystemAccentColorTertiary");
+        SongImagePlaceholder.Foreground = brush;
+        UpdateCoverProgressColor();
+
+        if (icon != null)
+        {
+            if (_isPaused && SettingsManager.Current.TaskbarWidgetShowPauseOverlay)
+            { // show pause icon overlay
+                SongImagePlaceholder.Symbol = SymbolRegular.Pause24;
                 SongImagePlaceholder.Visibility = Visibility.Visible;
-                _songCover.Source = null;
-                BackgroundImage.Source = null;
+                SongImage.Opacity = 0.4;
             }
+            else
+            {
+                SongImagePlaceholder.Visibility = Visibility.Collapsed;
+                SongImage.Opacity = 1;
+            }
+            _songCover.Source = icon;
+            BackgroundImage.Source = icon;
+            SongImageBorder.Margin = new Thickness(0, 0, 0, 0); // align image better when cover is present
+        }
+        else
+        {
+            SongImagePlaceholder.Symbol = SymbolRegular.MusicNote220;
+            SongImagePlaceholder.Visibility = Visibility.Visible;
+            _songCover.Source = null;
+            BackgroundImage.Source = null;
+        }
 
-            bool showMediaPlayerIcon = SettingsManager.Current.TaskbarWidgetShowMediaPlayerIcon
-                && icon != null
-                && mediaPlayerIcon != null;
-            MediaPlayerIconImage.Source = showMediaPlayerIcon ? mediaPlayerIcon : null;
-            MediaPlayerIconImage.Visibility = showMediaPlayerIcon ? Visibility.Visible : Visibility.Collapsed;
-            UpdateAlbumArtCutoutMask(showMediaPlayerIcon);
+        bool showMediaPlayerIcon = SettingsManager.Current.TaskbarWidgetShowMediaPlayerIcon
+            && icon != null
+            && mediaPlayerIcon != null;
+        MediaPlayerIconImage.Source = showMediaPlayerIcon ? mediaPlayerIcon : null;
+        MediaPlayerIconImage.Visibility = showMediaPlayerIcon ? Visibility.Visible : Visibility.Collapsed;
+        UpdateAlbumArtCutoutMask(showMediaPlayerIcon);
 
-            SongTitle.Visibility = Visibility.Visible;
-            SongArtistContainer.Visibility = !_isSmallTaskbar && !_isVertical && !string.IsNullOrEmpty(_actualArtist)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-            SongInfoStackPanel.Visibility = _isVertical ? Visibility.Collapsed : Visibility.Visible;
-            BackgroundImage.Visibility = SettingsManager.Current.TaskbarWidgetBackgroundBlur ? Visibility.Visible : Visibility.Collapsed;
+        SongTitle.Visibility = Visibility.Visible;
+        SongArtistContainer.Visibility = !_isSmallTaskbar && !_isVertical && !string.IsNullOrEmpty(_actualArtist)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        SongInfoStackPanel.Visibility = _isVertical ? Visibility.Collapsed : Visibility.Visible;
+        BackgroundImage.Visibility = SettingsManager.Current.TaskbarWidgetBackgroundBlur ? Visibility.Visible : Visibility.Collapsed;
 
-            // on top of XAML visibility binding (XAML binding only hides when disabled in settings)
-            ControlsStackPanel.Visibility = SettingsManager.Current.TaskbarWidgetControlsEnabled
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        // on top of XAML visibility binding (XAML binding only hides when disabled in settings)
+        ControlsStackPanel.Visibility = SettingsManager.Current.TaskbarWidgetControlsEnabled
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
-            UpdateSeekbarPresentation();
+        UpdateSeekbarPresentation();
 
-            Visibility = Visibility.Visible;
-        });
+        Visibility = Visibility.Visible;
     }
 
     public void RefreshAppVolumeTooltip()

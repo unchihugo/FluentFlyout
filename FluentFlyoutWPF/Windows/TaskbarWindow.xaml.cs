@@ -52,6 +52,7 @@ public partial class TaskbarWindow : Window
     private GlobalSystemMediaTransportControlsSessionPlaybackStatus? _lastPlaybackStatus;
     private DispatcherTimer? _autoHideTimer;
     private readonly DispatcherTimer _lyricsPollTimer;
+    private long _uiUpdateVersion;
 
     public TaskbarWindow()
     {
@@ -176,6 +177,7 @@ public partial class TaskbarWindow : Window
         SetupWindow();
         _mainWindow = (MainWindow)Application.Current.MainWindow;
         Widget.SetMainWindow(_mainWindow);
+        TaskbarLyrics.SetMainWindow(_mainWindow);
         TaskbarLyrics.LayoutInvalidated += () =>
         {
             Dispatcher.BeginInvoke(() =>
@@ -322,6 +324,7 @@ public partial class TaskbarWindow : Window
     {
         _isClosing = true;
         _timer.Stop();
+        TaskbarLyrics.ClosePopup();
 
         try
         {
@@ -894,35 +897,37 @@ on_error:
         double durationSeconds = -1,
         double positionSeconds = 0)
     {
-        // Check premium status - hide widget if not unlocked
-        if ((!SettingsManager.Current.TaskbarWidgetEnabled || !SettingsManager.Current.IsPremiumUnlocked))
+        long version = Interlocked.Increment(ref _uiUpdateVersion);
+
+        void ApplyUiUpdate()
         {
-            if (_timer.IsEnabled) // pause timer to save resources
-                _timer.Stop();
+            if (_isClosing || version != Volatile.Read(ref _uiUpdateVersion))
+                return;
 
-            _lyricsPollTimer.Stop();
-            TaskbarLyrics.Stop();
-
-            Dispatcher.Invoke(() =>
+            // Check premium status - hide widget if not unlocked
+            if ((!SettingsManager.Current.TaskbarWidgetEnabled || !SettingsManager.Current.IsPremiumUnlocked))
             {
+                if (_timer.IsEnabled) // pause timer to save resources
+                    _timer.Stop();
+
+                _lyricsPollTimer.Stop();
+                TaskbarLyrics.Stop();
+
                 Visibility = Visibility.Collapsed;
-            });
-            return;
-        }
+                return;
+            }
 
-        // Autohide - Widget hides when playback is paused
-        _lastPlaybackStatus = playbackStatus;
+            // Autohide - Widget hides when playback is paused
+            _lastPlaybackStatus = playbackStatus;
 
-        bool hideWhilePaused = SettingsManager.Current.TaskbarWidgetAutoHide
-            && playbackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            bool hideWhilePaused = SettingsManager.Current.TaskbarWidgetAutoHide
+                && playbackStatus != GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
 
-        if ((SettingsManager.Current.TaskbarWidgetAutoHide))
-        {
-            // Media events arrive on arbitrary threads. A DispatcherTimer is bound to the dispatcher of the thread
-            // that creates it, so one created on a thread without a message loop never ticks and, being kept in
-            // _autoHideTimer, blocks every later hide timer. Keep all of this on the UI thread.
-            Dispatcher.Invoke(() =>
+            if ((SettingsManager.Current.TaskbarWidgetAutoHide))
             {
+                // Media events arrive on arbitrary threads. A DispatcherTimer is bound to the dispatcher of the thread
+                // that creates it, so one created on a thread without a message loop never ticks and, being kept in
+                // _autoHideTimer, blocks every later hide timer. Keep all of this on the UI thread.
                 if (playbackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
                 {
                     _autoHideTimer?.Stop();
@@ -953,29 +958,31 @@ on_error:
                     _autoHideTimer = localTimer;
                     localTimer.Start();
                 }
-            });
-        }
+            }
 
-        if (!_timer.IsEnabled)
-            _timer.Start();
+            if (!_timer.IsEnabled)
+                _timer.Start();
 
-        // Delegate UI update to widget control
-        Widget.UpdateUi(title, artist, icon, playbackStatus, playbackControls, mediaPlayerIcon);
-        bool isPlaying = playbackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-        TaskbarLyrics.UpdateTrack(title, artist, durationSeconds, positionSeconds, isPlaying);
+            // Delegate UI update to widget control
+            Widget.UpdateUi(title, artist, icon, playbackStatus, playbackControls, mediaPlayerIcon);
+            bool isPlaying = playbackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            TaskbarLyrics.UpdateTrack(title, artist, durationSeconds, positionSeconds, isPlaying);
 
-        // Update position after UI change
-        Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
+            // Update position after UI change
+            Dispatcher.BeginInvoke(() => UpdatePosition(), DispatcherPriority.Background);
 
-        // Don't re-show a widget that auto-hide has hidden: updates for paused/closed sessions
-        // (e.g. another, filtered-out app being paused) must not make it flash up again
-        if (!hideWhilePaused)
-        {
-            Dispatcher.Invoke(() =>
+            // Don't re-show a widget that auto-hide has hidden: updates for paused/closed sessions
+            // (e.g. another, filtered-out app being paused) must not make it flash up again
+            if (!hideWhilePaused)
             {
                 Visibility = Visibility.Visible;
-            });
+            }
         }
+
+        if (Dispatcher.CheckAccess())
+            ApplyUiUpdate();
+        else
+            Dispatcher.BeginInvoke(ApplyUiUpdate);
     }
 
     public void RefreshAppVolumeTooltip()
@@ -1109,6 +1116,7 @@ on_error:
     {
         _isClosing = true;
         _timer.Stop();
+        TaskbarLyrics.ClosePopup();
         _lyricsPollTimer.Stop();
         _autoHideTimer?.Stop();
         _autoHideTimer = null;

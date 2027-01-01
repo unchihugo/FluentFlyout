@@ -8,6 +8,7 @@ using FluentFlyoutWPF.Classes;
 using FluentFlyoutWPF.Classes.Services;
 using FluentFlyoutWPF.Classes.Utils;
 using FluentFlyoutWPF.Models;
+using FluentFlyoutWPF.Windows;
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
@@ -34,20 +35,32 @@ public partial class TaskbarLyricsControl : UserControl
 
     private readonly LyricsService _lyricsService = new();
     private readonly TextMarquee _currentLineMarquee;
+    private readonly DispatcherTimer _wheelCommitTimer;
+    private MainWindow? _mainWindow;
     private bool _isRenderingSubscribed;
 
     private CancellationTokenSource? _fetchCts;
     private string _currentTrackKey = string.Empty;
+    private string _currentTrackTitle = string.Empty;
+    private string _currentTrackArtist = string.Empty;
+    private TaskbarLyricsPopupWindow? _popupWindow;
+    private DateTime _lastPopupClosedUtc = DateTime.MinValue;
+    private int _wheelPreviewIndex = -1;
     private LyricsResult? _lyrics;
     private int _lastActiveIndex = -1;
     private string _displayedCurrentText = string.Empty;
     private string _displayedNextText = string.Empty;
-    private double _textContainerWidth = 290;
+    private double _textContainerWidth = -1;
     private bool _isSmallTaskbar;
 
     private double _playbackPosSeconds;
     private long _anchorTimestamp;
     private double _lastRawSmtcPosSeconds = -1;
+    private DateTimeOffset _lastSmtcUpdatedAt;
+    private double _pendingSeekTargetSeconds;
+    private DateTimeOffset _pendingSeekIssuedUtc;
+    private long _pendingSeekUntilTimestamp;
+    private int _seekRequestVersion;
     private bool _hasInitialSmtcSync;
     private bool _isPlaying;
     private double _trackDurationSeconds;
@@ -72,6 +85,16 @@ public partial class TaskbarLyricsControl : UserControl
     {
         InitializeComponent();
         _currentLineMarquee = new TextMarquee(CurrentLyricText, CurrentLyricContainer);
+        _wheelCommitTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(450)
+        };
+        _wheelCommitTimer.Tick += (_, _) =>
+        {
+            _wheelCommitTimer.Stop();
+            if (_wheelPreviewIndex >= 0)
+                SeekToLineIndex(_wheelPreviewIndex);
+        };
 
         DataContext = SettingsManager.Current;
         ApplyWindowsTheme();
@@ -89,9 +112,27 @@ public partial class TaskbarLyricsControl : UserControl
         }
 
         Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
-        Unloaded += (_, _) => StopSyncLoop();
+        Unloaded += (_, _) =>
+        {
+            StopSyncLoop();
+            _wheelCommitTimer.Stop();
+            ClosePopup();
+        };
 
         SetLogicalWidth(SettingsManager.Current.TaskbarLyricsWidth);
+    }
+
+    public void SetMainWindow(MainWindow mainWindow) => _mainWindow = mainWindow;
+
+    public void ClosePopup()
+    {
+        if (_popupWindow == null)
+            return;
+
+        var popup = _popupWindow;
+        _popupWindow = null;
+        _lastPopupClosedUtc = DateTime.UtcNow;
+        popup.SafeClose();
     }
 
     private void StartSyncLoop()
@@ -164,12 +205,17 @@ public partial class TaskbarLyricsControl : UserControl
         }
 
         _currentTrackKey = trackKey;
+        _currentTrackTitle = title;
+        _currentTrackArtist = safeArtist;
         ClearLyrics(resetTrackKey: false);
         ApplyWindowsTheme();
 
         double safeInitialPos = initialPositionSeconds > 0 ? initialPositionSeconds : 0;
         _playbackPosSeconds = safeInitialPos;
         _lastRawSmtcPosSeconds = -1;
+        _lastSmtcUpdatedAt = default;
+        _pendingSeekUntilTimestamp = 0;
+        _seekRequestVersion++;
         _hasInitialSmtcSync = false;
         _anchorTimestamp = Stopwatch.GetTimestamp();
         _trackDurationSeconds = durationSeconds > 0 ? durationSeconds : 0;
@@ -207,6 +253,8 @@ public partial class TaskbarLyricsControl : UserControl
                 {
                     _lyrics = result;
                     _lastActiveIndex = -1;
+                    _wheelCommitTimer.Stop();
+                    _wheelPreviewIndex = -1;
                     SetHasVisibleLyrics(true);
 
                     if (_isPlaying)
@@ -215,11 +263,15 @@ public partial class TaskbarLyricsControl : UserControl
                     }
 
                     RefreshCurrentLyric();
+                    _popupWindow?.UpdateContent(_currentTrackTitle, _currentTrackArtist, _lyrics.Lines, _lastActiveIndex, _sungBrush);
                 }
                 else
                 {
                     _lyrics = null;
                     _lastActiveIndex = -1;
+                    _wheelCommitTimer.Stop();
+                    _wheelPreviewIndex = -1;
+                    ClosePopup();
                     SetHasVisibleLyrics(false);
                 }
             });
@@ -249,15 +301,16 @@ public partial class TaskbarLyricsControl : UserControl
         if (dur > 0)
             _trackDurationSeconds = dur;
 
+        DateTimeOffset updatedUtc = lastUpdatedAt != default ? lastUpdatedAt.ToUniversalTime() : default;
         double currentLocalPos = GetCurrentPlaybackPositionSeconds();
 
         if (!_hasInitialSmtcSync)
         {
             _hasInitialSmtcSync = true;
             double projected = rawPos;
-            if (isPlaying && lastUpdatedAt != default && (rawPos > 0 || dur > 0))
+            if (isPlaying && updatedUtc != default && (rawPos > 0 || dur > 0))
             {
-                double snapshotAge = (DateTimeOffset.UtcNow - lastUpdatedAt.ToUniversalTime()).TotalSeconds;
+                double snapshotAge = (DateTimeOffset.UtcNow - updatedUtc).TotalSeconds;
                 if (snapshotAge is >= 0 and <= 86400)
                     projected = rawPos + snapshotAge;
             }
@@ -265,23 +318,76 @@ public partial class TaskbarLyricsControl : UserControl
             _playbackPosSeconds = dur > 0 ? Math.Min(dur, projected) : projected;
             _anchorTimestamp = Stopwatch.GetTimestamp();
             _lastRawSmtcPosSeconds = rawPos;
+            _lastSmtcUpdatedAt = updatedUtc;
         }
         else
         {
-            bool playerSeeked = rawPos > 0 && (_lastRawSmtcPosSeconds < 0 || Math.Abs(rawPos - _lastRawSmtcPosSeconds) > 0.3);
-            if (playerSeeked)
+            bool sameSnapshot = Math.Abs(rawPos - _lastRawSmtcPosSeconds) <= 0.05 && updatedUtc == _lastSmtcUpdatedAt;
+            if (!sameSnapshot)
             {
                 double projected = rawPos;
-                if (isPlaying && lastUpdatedAt != default)
+                if (isPlaying && updatedUtc != default && updatedUtc != _lastSmtcUpdatedAt)
                 {
-                    double snapshotAge = (DateTimeOffset.UtcNow - lastUpdatedAt.ToUniversalTime()).TotalSeconds;
-                    if (snapshotAge is >= 0 and <= 2.0)
+                    double snapshotAge = (DateTimeOffset.UtcNow - updatedUtc).TotalSeconds;
+                    if (snapshotAge is >= 0 and <= 15.0)
                         projected = rawPos + snapshotAge;
                 }
+                if (dur > 0)
+                    projected = Math.Min(dur, projected);
 
-                _playbackPosSeconds = dur > 0 ? Math.Min(dur, projected) : projected;
-                _anchorTimestamp = Stopwatch.GetTimestamp();
-                _lastRawSmtcPosSeconds = rawPos;
+                bool ignoreSnapshot = false;
+                if (_pendingSeekUntilTimestamp != 0)
+                {
+                    if (Stopwatch.GetTimestamp() < _pendingSeekUntilTimestamp)
+                    {
+                        if (updatedUtc != default && updatedUtc < _pendingSeekIssuedUtc - TimeSpan.FromMilliseconds(250))
+                        {
+                            ignoreSnapshot = true;
+                        }
+                        else if (Math.Abs(projected - _pendingSeekTargetSeconds) <= 3.0)
+                        {
+                            _pendingSeekUntilTimestamp = 0;
+                            _playbackPosSeconds = projected;
+                            _anchorTimestamp = Stopwatch.GetTimestamp();
+                            _lastRawSmtcPosSeconds = rawPos;
+                            _lastSmtcUpdatedAt = updatedUtc;
+                            ignoreSnapshot = true;
+                        }
+                        else
+                        {
+                            ignoreSnapshot = true;
+                        }
+                    }
+                    else
+                    {
+                        _pendingSeekUntilTimestamp = 0;
+                    }
+                }
+
+                if (!ignoreSnapshot)
+                {
+                    bool rawPosChanged = _lastRawSmtcPosSeconds < 0 || Math.Abs(rawPos - _lastRawSmtcPosSeconds) > 0.25;
+                    bool updatedAtAdvanced = updatedUtc != default && (_lastSmtcUpdatedAt == default || (updatedUtc - _lastSmtcUpdatedAt).TotalSeconds > 0.25);
+                    bool isStaleZeroRefresh = rawPos <= 0.01 && _lastRawSmtcPosSeconds <= 0.01 && currentLocalPos > 1.0;
+                    bool driftSignificant = Math.Abs(projected - currentLocalPos) > 0.45;
+
+                    if (!isStaleZeroRefresh && (rawPosChanged || (updatedAtAdvanced && rawPos > 0.01)))
+                    {
+                        _lastRawSmtcPosSeconds = rawPos;
+                        _lastSmtcUpdatedAt = updatedUtc;
+
+                        if (driftSignificant)
+                        {
+                            _playbackPosSeconds = projected;
+                            _anchorTimestamp = Stopwatch.GetTimestamp();
+                        }
+                    }
+                    else if (isPlaying != _isPlaying)
+                    {
+                        _playbackPosSeconds = currentLocalPos;
+                        _anchorTimestamp = Stopwatch.GetTimestamp();
+                    }
+                }
             }
             else if (isPlaying != _isPlaying)
             {
@@ -312,7 +418,7 @@ public partial class TaskbarLyricsControl : UserControl
             return;
         }
 
-        if (_lyrics == null || _lyrics.Lines.Count == 0)
+        if (_lyrics == null || _lyrics.Lines.Count == 0 || _wheelCommitTimer.IsEnabled)
             return;
 
         double searchTime = GetCurrentPlaybackPositionSeconds() + (SettingsManager.Current.TaskbarLyricsOffsetMs / 1000.0) + 0.05;
@@ -351,6 +457,7 @@ public partial class TaskbarLyricsControl : UserControl
         string previousCurrentText = _displayedCurrentText;
         string previousNextText = _displayedNextText;
         _lastActiveIndex = activeIndex;
+        _popupWindow?.UpdateActiveLine(activeIndex, _sungBrush);
 
         LyricLine? activeLine = activeIndex >= 0 ? lines[activeIndex] : null;
         string currentText = activeLine != null ? activeLine.Text.Trim() : string.Empty;
@@ -937,6 +1044,8 @@ public partial class TaskbarLyricsControl : UserControl
         {
             UpdateKaraokeWordProgress(GetCurrentPlaybackPositionSeconds() + (SettingsManager.Current.TaskbarLyricsOffsetMs / 1000.0) + 0.05);
         }
+
+        _popupWindow?.UpdateActiveLine(_lastActiveIndex, _sungBrush);
     }
 
     private static Color EnsureReadableCoverColor(Color color, bool isDark)
@@ -974,9 +1083,15 @@ public partial class TaskbarLyricsControl : UserControl
         }
 
         StopSyncLoop();
+        _wheelCommitTimer.Stop();
+        _wheelPreviewIndex = -1;
+        ClosePopup();
         CancelActiveFetch();
         _lyrics = null;
         _lastActiveIndex = -1;
+        _lastSmtcUpdatedAt = default;
+        _pendingSeekUntilTimestamp = 0;
+        _seekRequestVersion++;
         _isKaraokeLineActive = false;
         _activeWords = null;
         _activeWordRuns = null;
@@ -995,12 +1110,22 @@ public partial class TaskbarLyricsControl : UserControl
     private void ClearLyrics(bool resetTrackKey)
     {
         StopSyncLoop();
+        _wheelCommitTimer.Stop();
+        _wheelPreviewIndex = -1;
+        ClosePopup();
         CancelActiveFetch();
         if (resetTrackKey)
+        {
             _currentTrackKey = string.Empty;
+            _currentTrackTitle = string.Empty;
+            _currentTrackArtist = string.Empty;
+        }
 
         _lyrics = null;
         _lastActiveIndex = -1;
+        _lastSmtcUpdatedAt = default;
+        _pendingSeekUntilTimestamp = 0;
+        _seekRequestVersion++;
         _isKaraokeLineActive = false;
         _activeWords = null;
         _activeWordRuns = null;
@@ -1124,5 +1249,222 @@ public partial class TaskbarLyricsControl : UserControl
     private void ContextMenuSettings_Click(object sender, RoutedEventArgs e)
     {
         SettingsWindow.ShowInstance("TaskbarLyricsPage");
+    }
+
+    private void MainBorder_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_lyrics == null || _lyrics.Lines.Count == 0 || !HasVisibleLyrics)
+            return;
+
+        e.Handled = true;
+        int step = e.Delta < 0 ? 1 : -1;
+        int baseIndex = _wheelPreviewIndex >= 0 ? _wheelPreviewIndex : _lastActiveIndex;
+        int targetIndex = FindAdjacentSeekableLineIndex(baseIndex, step);
+        if (targetIndex < 0)
+            return;
+
+        _wheelPreviewIndex = targetIndex;
+        ShowWheelPreview(targetIndex, forward: step > 0);
+
+        _wheelCommitTimer.Stop();
+        _wheelCommitTimer.Start();
+    }
+
+    private void MainBorder_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_lyrics == null || _lyrics.Lines.Count == 0 || !HasVisibleLyrics)
+            return;
+
+        // Clicking while scrubbing commits the previewed line immediately without opening the popup.
+        if (_wheelCommitTimer.IsEnabled && _wheelPreviewIndex >= 0)
+        {
+            SeekToLineIndex(_wheelPreviewIndex);
+            e.Handled = true;
+            return;
+        }
+
+        if (_popupWindow != null)
+        {
+            ClosePopup();
+            e.Handled = true;
+            return;
+        }
+
+        // Prevent a click on the lyrics box that just dismissed the popup via Deactivated from reopening it.
+        if ((DateTime.UtcNow - _lastPopupClosedUtc).TotalMilliseconds < 250)
+            return;
+
+        var popup = new TaskbarLyricsPopupWindow(
+            _currentTrackTitle,
+            _currentTrackArtist,
+            _lyrics.Lines,
+            _lastActiveIndex,
+            _sungBrush,
+            SeekToLineIndex);
+
+        popup.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_popupWindow, popup))
+            {
+                _popupWindow = null;
+                _lastPopupClosedUtc = DateTime.UtcNow;
+            }
+        };
+
+        Point topLeft = MainBorder.PointToScreen(new Point(0, 0));
+        Point bottomRight = MainBorder.PointToScreen(new Point(MainBorder.ActualWidth, MainBorder.ActualHeight));
+        Rect anchorRect = new(topLeft, bottomRight);
+        popup.PositionRelativeTo(anchorRect, Width);
+
+        _popupWindow = popup;
+        popup.Show();
+        popup.Activate();
+        e.Handled = true;
+    }
+
+    private int FindAdjacentSeekableLineIndex(int baseIndex, int step)
+    {
+        if (_lyrics == null || _lyrics.Lines.Count == 0)
+            return -1;
+
+        var lines = _lyrics.Lines;
+        int start = baseIndex < 0 ? (step > 0 ? 0 : lines.Count - 1) : baseIndex + step;
+
+        for (int i = start; i >= 0 && i < lines.Count; i += step)
+        {
+            if (IsSeekableLine(lines[i]))
+                return i;
+        }
+
+        // Clamp to the boundary seekable line if already at start/end.
+        if (baseIndex >= 0 && baseIndex < lines.Count && IsSeekableLine(lines[baseIndex]))
+            return baseIndex;
+
+        if (step > 0)
+        {
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                if (IsSeekableLine(lines[i]))
+                    return i;
+            }
+        }
+        else
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (IsSeekableLine(lines[i]))
+                    return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static bool IsSeekableLine(LyricLine line) =>
+        line.TimeSeconds < 9000 &&
+        !string.IsNullOrWhiteSpace(line.Text) &&
+        !LyricsService.IsInstrumentalNotice(line.Text.Trim());
+
+    private void ShowWheelPreview(int targetIndex, bool forward)
+    {
+        if (_lyrics == null || targetIndex < 0 || targetIndex >= _lyrics.Lines.Count)
+            return;
+
+        string previousCurrentText = _displayedCurrentText;
+        string previousNextText = _displayedNextText;
+        var lines = _lyrics.Lines;
+        var targetLine = lines[targetIndex];
+        string currentText = targetLine.Text.Trim();
+
+        string nextPreview = string.Empty;
+        for (int j = targetIndex + 1; j < lines.Count; j++)
+        {
+            if (IsSeekableLine(lines[j]))
+            {
+                nextPreview = lines[j].Text.Trim();
+                break;
+            }
+        }
+
+        string timestamp = FormatTimestamp(targetLine.TimeSeconds);
+        string nextText = string.IsNullOrEmpty(nextPreview) ? timestamp : $"{timestamp}  ·  {nextPreview}";
+
+        _isKaraokeLineActive = false;
+        _activeWords = null;
+        _activeWordRuns = null;
+        _activeLinePages = null;
+        _lastActivePageIndex = -1;
+
+        CurrentLyricContainer.OpacityMask = null;
+        CurrentLyricText.RenderTransform = Transform.Identity;
+        CurrentLyricText.Inlines.Clear();
+        CurrentLyricText.Text = currentText;
+        CurrentLyricText.Foreground = _sungBrush;
+        CurrentLyricText.Width = Math.Max(_textContainerWidth, 0);
+        CurrentLyricText.TextTrimming = TextTrimming.CharacterEllipsis;
+
+        NextLyricText.Text = nextText;
+        NextLyricText.Width = Math.Max(_textContainerWidth, 0);
+
+        _displayedCurrentText = currentText;
+        _displayedNextText = nextText;
+
+        if (SettingsManager.Current.TaskbarWidgetAnimated && !string.Equals(previousCurrentText, currentText, StringComparison.Ordinal))
+        {
+            AnimateLineTransition(previousCurrentText, forward, !string.Equals(previousNextText, nextText, StringComparison.Ordinal));
+        }
+        else
+        {
+            ResetTransitionTransforms();
+        }
+    }
+
+    private void SeekToLineIndex(int lineIndex)
+    {
+        if (_lyrics == null || lineIndex < 0 || lineIndex >= _lyrics.Lines.Count)
+            return;
+
+        _wheelCommitTimer.Stop();
+        _wheelPreviewIndex = -1;
+
+        double targetSeconds = Math.Max(0, _lyrics.Lines[lineIndex].TimeSeconds - (SettingsManager.Current.TaskbarLyricsOffsetMs / 1000.0));
+        int seekVersion = ++_seekRequestVersion;
+        _pendingSeekTargetSeconds = targetSeconds;
+        _pendingSeekIssuedUtc = DateTimeOffset.UtcNow;
+        _pendingSeekUntilTimestamp = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency * 1.8);
+
+        _playbackPosSeconds = targetSeconds;
+        _anchorTimestamp = Stopwatch.GetTimestamp();
+        _hasInitialSmtcSync = true;
+        _lastActiveIndex = -1;
+
+        RefreshCurrentLyric();
+        _popupWindow?.UpdateActiveLine(lineIndex, _sungBrush, forceScroll: true);
+        _ = ConfirmSeekAsync(targetSeconds, seekVersion);
+    }
+
+    private async Task ConfirmSeekAsync(double targetSeconds, int seekVersion)
+    {
+        bool ok = _mainWindow != null && await _mainWindow.SeekActiveMediaAsync(targetSeconds);
+        if (seekVersion != _seekRequestVersion)
+            return;
+
+        if (!ok)
+        {
+            _pendingSeekUntilTimestamp = 0;
+            _hasInitialSmtcSync = false;
+            _mainWindow?.RefreshTaskbarPlaybackProgress();
+            return;
+        }
+
+        await Task.Delay(200);
+        if (seekVersion == _seekRequestVersion)
+            _mainWindow?.RefreshTaskbarPlaybackProgress();
+    }
+
+    private static string FormatTimestamp(double seconds)
+    {
+        var ts = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return ts.Hours > 0 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
     }
 }
