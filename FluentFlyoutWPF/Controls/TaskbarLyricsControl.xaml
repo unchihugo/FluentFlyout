@@ -49,6 +49,10 @@
                     </Grid>
                 </Grid>
             </Border>
+            <Grid x:Name="SkipProgressContainer" Height="2" VerticalAlignment="Bottom" Visibility="Collapsed" IsHitTestVisible="False">
+                <Border x:Name="SkipProgressTrack" Background="#30FFFFFF" />
+                <Border x:Name="SkipProgressFill" Width="0" HorizontalAlignment="Left" />
+            </Grid>
             <Grid.ContextMenu>
                 <ContextMenu Style="{StaticResource UiContextMenu}">
                     <ui:MenuItem Header="Lyrics earlier (-250 ms)" Click="ContextMenuOffsetEarlier_Click">

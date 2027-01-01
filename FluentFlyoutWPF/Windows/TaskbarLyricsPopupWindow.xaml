@@ -32,14 +32,35 @@
                 BorderThickness="0,0,0,1"
                 BorderBrush="#22808080">
             <StackPanel Orientation="Vertical">
-                <TextBlock x:Name="TrackTitleText"
-                           FontSize="12.5"
-                           FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="TrackArtistText"
-                           FontSize="11.5"
-                           Opacity="0.6"
-                           TextTrimming="CharacterEllipsis" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Vertical">
+                        <TextBlock x:Name="TrackTitleText"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="TrackArtistText"
+                                   FontSize="11.5"
+                                   Opacity="0.6"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock x:Name="DurationIndicatorText"
+                               Grid.Column="1"
+                               FontSize="11"
+                               Opacity="0.65"
+                               VerticalAlignment="Center"
+                               Margin="8,0,0,0" />
+                </Grid>
+                <Grid x:Name="PopupProgressContainer"
+                      Height="2"
+                      Margin="0,6,0,0"
+                      SizeChanged="PopupProgressContainer_SizeChanged">
+                    <Border x:Name="PopupProgressTrack" CornerRadius="1" Background="#28808080" />
+                    <Border x:Name="PopupProgressFill" CornerRadius="1" Width="0" HorizontalAlignment="Left" />
+                </Grid>
             </StackPanel>
         </Border>
 

@@ -24,7 +24,7 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
     private const double ManualScrollPauseSeconds = 3.0;
     private const double EdgeMarginDips = 8.0;
 
-    private sealed record LineRow(Border Container, TextBlock LyricText, TextBlock TimeText, int LineIndex);
+    private sealed record LineRow(Border Container, TextBlock LyricText, TextBlock TimeText, int LineIndex, double TimeSeconds);
 
     private readonly List<LineRow> _rows = [];
     private readonly Action<int> _onLineSelected;
@@ -35,6 +35,8 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
     private Brush _accentBrush;
 
     private int _activeIndex = -1;
+    private double _durationSeconds;
+    private double _indicatorTimeSeconds;
     private bool _isPointerDown;
     private bool _isDraggingScroll;
     private double _dragStartY;
@@ -47,6 +49,7 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
         string artist,
         IReadOnlyList<LyricLine> lines,
         int activeIndex,
+        double durationSeconds,
         Brush accentBrush,
         Action<int> onLineSelected)
     {
@@ -65,7 +68,7 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
         _hoverRowBrush = CreateFrozenBrush(isDark ? Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x10, 0x00, 0x00, 0x00));
         _inactiveTextBrush = CreateFrozenBrush(isDark ? Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0xE4, 0x1C, 0x1C, 0x1C));
 
-        UpdateContent(title, artist, lines, activeIndex, accentBrush);
+        UpdateContent(title, artist, lines, activeIndex, durationSeconds, accentBrush);
     }
 
     private static SolidColorBrush CreateFrozenBrush(Color color)
@@ -158,12 +161,14 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
         string artist,
         IReadOnlyList<LyricLine> lines,
         int activeIndex,
+        double durationSeconds,
         Brush accentBrush)
     {
         TrackTitleText.Text = title;
         TrackArtistText.Text = artist;
         TrackArtistText.Visibility = string.IsNullOrWhiteSpace(artist) ? Visibility.Collapsed : Visibility.Visible;
 
+        _durationSeconds = durationSeconds;
         _accentBrush = accentBrush;
         _rows.Clear();
         LinesPanel.Children.Clear();
@@ -220,11 +225,15 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
             {
                 if (lineIndex != _activeIndex)
                     border.Background = _hoverRowBrush;
+
+                UpdateDurationIndicator(line.TimeSeconds);
             };
             border.MouseLeave += (_, _) =>
             {
                 if (lineIndex != _activeIndex)
                     border.Background = Brushes.Transparent;
+
+                RestoreActiveDurationIndicator();
             };
             border.MouseLeftButtonUp += (_, e) =>
             {
@@ -235,7 +244,7 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
                 _onLineSelected(lineIndex);
             };
 
-            _rows.Add(new LineRow(border, lyricText, timeText, lineIndex));
+            _rows.Add(new LineRow(border, lyricText, timeText, lineIndex, line.TimeSeconds));
             LinesPanel.Children.Add(border);
         }
 
@@ -275,7 +284,36 @@ public partial class TaskbarLyricsPopupWindow : MicaWindow
             }
         }
 
+        RestoreActiveDurationIndicator();
         ScrollToActiveLine(forceScroll);
+    }
+
+    private void RestoreActiveDurationIndicator()
+    {
+        var activeRow = _rows.FirstOrDefault(r => r.LineIndex == _activeIndex);
+        UpdateDurationIndicator(activeRow?.TimeSeconds ?? 0);
+    }
+
+    private void UpdateDurationIndicator(double timeSeconds)
+    {
+        _indicatorTimeSeconds = Math.Max(0, timeSeconds);
+        double effectiveDuration = _durationSeconds > 0
+            ? _durationSeconds
+            : (_rows.Count > 0 ? _rows[^1].TimeSeconds : 0);
+
+        DurationIndicatorText.Text = effectiveDuration > 0
+            ? $"{FormatTimestamp(_indicatorTimeSeconds)} / {FormatTimestamp(effectiveDuration)}"
+            : FormatTimestamp(_indicatorTimeSeconds);
+
+        PopupProgressFill.Background = _accentBrush;
+        PopupProgressFill.Width = effectiveDuration > 0 && PopupProgressContainer.ActualWidth > 0
+            ? PopupProgressContainer.ActualWidth * Math.Clamp(_indicatorTimeSeconds / effectiveDuration, 0.0, 1.0)
+            : 0;
+    }
+
+    private void PopupProgressContainer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateDurationIndicator(_indicatorTimeSeconds);
     }
 
     private void ScrollToActiveLine(bool force)

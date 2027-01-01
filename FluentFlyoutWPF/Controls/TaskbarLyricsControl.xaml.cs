@@ -263,7 +263,8 @@ public partial class TaskbarLyricsControl : UserControl
                     }
 
                     RefreshCurrentLyric();
-                    _popupWindow?.UpdateContent(_currentTrackTitle, _currentTrackArtist, _lyrics.Lines, _lastActiveIndex, _sungBrush);
+                    _popupWindow?.UpdateContent(_currentTrackTitle, _currentTrackArtist, _lyrics.Lines, _lastActiveIndex, GetEffectiveDurationSeconds(), _sungBrush);
+                    SkipProgressContainer.Visibility = Visibility.Collapsed;
                 }
                 else
                 {
@@ -271,6 +272,7 @@ public partial class TaskbarLyricsControl : UserControl
                     _lastActiveIndex = -1;
                     _wheelCommitTimer.Stop();
                     _wheelPreviewIndex = -1;
+                    SkipProgressContainer.Visibility = Visibility.Collapsed;
                     ClosePopup();
                     SetHasVisibleLyrics(false);
                 }
@@ -1040,6 +1042,11 @@ public partial class TaskbarLyricsControl : UserControl
         CurrentLyricText.Foreground = sungBrush;
         NextLyricText.Foreground = nextBrush;
 
+        var skipTrackBrush = new SolidColorBrush(isDark ? Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x24, 0x00, 0x00, 0x00));
+        skipTrackBrush.Freeze();
+        SkipProgressTrack.Background = skipTrackBrush;
+        SkipProgressFill.Background = sungBrush;
+
         if (_isKaraokeLineActive)
         {
             UpdateKaraokeWordProgress(GetCurrentPlaybackPositionSeconds() + (SettingsManager.Current.TaskbarLyricsOffsetMs / 1000.0) + 0.05);
@@ -1085,6 +1092,7 @@ public partial class TaskbarLyricsControl : UserControl
         StopSyncLoop();
         _wheelCommitTimer.Stop();
         _wheelPreviewIndex = -1;
+        SkipProgressContainer.Visibility = Visibility.Collapsed;
         ClosePopup();
         CancelActiveFetch();
         _lyrics = null;
@@ -1112,6 +1120,7 @@ public partial class TaskbarLyricsControl : UserControl
         StopSyncLoop();
         _wheelCommitTimer.Stop();
         _wheelPreviewIndex = -1;
+        SkipProgressContainer.Visibility = Visibility.Collapsed;
         ClosePopup();
         CancelActiveFetch();
         if (resetTrackKey)
@@ -1299,6 +1308,7 @@ public partial class TaskbarLyricsControl : UserControl
             _currentTrackArtist,
             _lyrics.Lines,
             _lastActiveIndex,
+            GetEffectiveDurationSeconds(),
             _sungBrush,
             SeekToLineIndex);
 
@@ -1386,8 +1396,22 @@ public partial class TaskbarLyricsControl : UserControl
             }
         }
 
-        string timestamp = FormatTimestamp(targetLine.TimeSeconds);
+        double duration = GetEffectiveDurationSeconds();
+        string timestamp = duration > 0
+            ? $"{FormatTimestamp(targetLine.TimeSeconds)} / {FormatTimestamp(duration)}"
+            : FormatTimestamp(targetLine.TimeSeconds);
         string nextText = string.IsNullOrEmpty(nextPreview) ? timestamp : $"{timestamp}  ·  {nextPreview}";
+
+        if (duration > 0)
+        {
+            double barWidth = ActualWidth > 0 ? ActualWidth : Width;
+            SkipProgressFill.Width = Math.Max(0, barWidth * Math.Clamp(targetLine.TimeSeconds / duration, 0.0, 1.0));
+            SkipProgressContainer.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SkipProgressContainer.Visibility = Visibility.Collapsed;
+        }
 
         _isKaraokeLineActive = false;
         _activeWords = null;
@@ -1426,6 +1450,7 @@ public partial class TaskbarLyricsControl : UserControl
 
         _wheelCommitTimer.Stop();
         _wheelPreviewIndex = -1;
+        SkipProgressContainer.Visibility = Visibility.Collapsed;
 
         double targetSeconds = Math.Max(0, _lyrics.Lines[lineIndex].TimeSeconds - (SettingsManager.Current.TaskbarLyricsOffsetMs / 1000.0));
         int seekVersion = ++_seekRequestVersion;
@@ -1460,6 +1485,23 @@ public partial class TaskbarLyricsControl : UserControl
         await Task.Delay(200);
         if (seekVersion == _seekRequestVersion)
             _mainWindow?.RefreshTaskbarPlaybackProgress();
+    }
+
+    private double GetEffectiveDurationSeconds()
+    {
+        if (_trackDurationSeconds > 0)
+            return _trackDurationSeconds;
+
+        if (_lyrics?.Lines is { Count: > 0 } lines)
+        {
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                if (IsSeekableLine(lines[i]))
+                    return lines[i].TimeSeconds;
+            }
+        }
+
+        return 0;
     }
 
     private static string FormatTimestamp(double seconds)
