@@ -1,10 +1,14 @@
 # Media app detection tests
 
-These MSTest cases call the checked-out application's public `MediaPlayerData` API
-in a separate probe process. They do not replace the resolver or require changes
-to production code. Add the test project to another branch to compare it.
+These MSTest cases call the checked-out application's public `MediaPlayerData` API.
+The test project directly references the application through the normal .NET
+project build graph. Each lookup runs in a fresh copy of the test executable to
+isolate the application's static caches; the resolver itself is not replaced.
+The application and fixture projects must be present in the solution when
+copying the tests to another branch.
 
-In Visual Studio, select **Debug / x64**, rebuild the solution, and run
+In Visual Studio, reload the solution if prompted, select **Debug / x64**,
+right-click **FluentFlyout.Tests** and choose **Rebuild**, then run
 `FluentFlyout.Tests` in Test Explorer. Alternatively:
 
 ```powershell
@@ -14,11 +18,13 @@ dotnet test FluentFlyout.Tests\FluentFlyout.Tests.csproj -p:Platform=x64 --logge
 Tests describe desired behavior, so failures on existing implementations are
 expected. Compare individual data rows, not just totals. The `Name`, `Process`,
 and `Icon` rows test each property independently; a name failure does not hide a
-process or icon result. The test output records the loaded resolver assembly's
-path and SHA-256, and checks it against the probe's built project reference.
+process or icon result. The test output records the loaded application's path
+and SHA-256. Before detection tests run, they compare the application's C# source
+files with checksums in its matching portable debug symbols. If a branch switch
+or source change leaves a stale build, tests fail with a rebuild instruction
+instead of reporting results for the wrong code. The check covers application
+C# files, not project configuration, resources, or external dependencies.
 Record the branch and commit as well when comparing runs.
-Rebuild after switching branches: the assembly fingerprint identifies the binary
-actually used, but by itself does not prove which sources produced it.
 
 The tests launch real fixture processes and create temporary per-user Start Menu
 shortcuts with unique IDs. Windows Shell must index them, so an interactive
@@ -37,7 +43,9 @@ Fixtures exit on cleanup or after two minutes; an interrupted run may leave
   browser-hosted apps with different shortcut names and icons sharing one
   executable, plus another host and a hidden desktop competitor. The expected
   distinct PWA name and icon are intentional product requirements, separate
-  from correct host process selection.
+  from correct host process selection. Another fixture models a shortcut to a
+  separate launcher with `--app-id`, `--profile-directory`, and per-app `.ico`
+  files, as described in [Chromium's Windows PWA integration](https://chromium.googlesource.com/chromium/src/+/main/docs/windows_pwa_integration.md).
 - [#1400](https://github.com/unchihugo/FluentFlyout/pull/1400): unregistered
   extension-style IDs where a browser's whole brand directory competes with a
   desktop app whose directory contains the brand. Both launch orders and

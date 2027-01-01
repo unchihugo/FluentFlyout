@@ -4,6 +4,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using System.Text;
 
 namespace FluentFlyout.Tests;
 
@@ -19,7 +20,7 @@ internal sealed class ShellRegistration : IDisposable
         directory = Path.Combine(programs, "FluentFlyout.Tests." + Guid.NewGuid().ToString("N"));
     }
 
-    public async Task RegisterAsync(string id, string name, string target, string? iconPath = null)
+    public async Task RegisterAsync(string id, string name, string target, string? iconPath = null, string? arguments = null)
     {
         Directory.CreateDirectory(directory);
         string shortcut = Path.Combine(directory, name + ".lnk");
@@ -33,6 +34,8 @@ internal sealed class ShellRegistration : IDisposable
                 Marshal.ThrowExceptionForHR(link.SetPath(target));
                 if (iconPath != null)
                     Marshal.ThrowExceptionForHR(link.SetIconLocation(iconPath, 0));
+                if (arguments != null)
+                    Marshal.ThrowExceptionForHR(link.SetArguments(arguments));
                 var store = (IPropertyStore)link;
                 var key = new PropertyKey(new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5);
                 var value = new PropVariant { Type = 31, Pointer = Marshal.StringToCoTaskMemUni(id) };
@@ -46,6 +49,24 @@ internal sealed class ShellRegistration : IDisposable
                     Marshal.ThrowExceptionForHR(PropVariantClear(ref value));
                 }
                 ((IPersistFile)link).Save(shortcut, true);
+                if (arguments != null || iconPath != null)
+                {
+                    ((IPersistFile)link).Load(shortcut, 0);
+                    var valueBuffer = new StringBuilder(32768);
+                    if (arguments != null)
+                    {
+                        Marshal.ThrowExceptionForHR(link.GetArguments(valueBuffer, valueBuffer.Capacity));
+                        if (!string.Equals(valueBuffer.ToString(), arguments, StringComparison.Ordinal))
+                            throw new InvalidOperationException($"Shortcut arguments were not saved: '{shortcut}'.");
+                    }
+                    if (iconPath != null)
+                    {
+                        valueBuffer.Clear();
+                        Marshal.ThrowExceptionForHR(link.GetIconLocation(valueBuffer, valueBuffer.Capacity, out int iconIndex));
+                        if (iconIndex != 0 || !string.Equals(valueBuffer.ToString(), iconPath, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException($"Shortcut icon was not saved: '{shortcut}'.");
+                    }
+                }
             }
             finally
             {
@@ -63,12 +84,14 @@ internal sealed class ShellRegistration : IDisposable
                 {
                     dynamic item = itemObject;
                     string? foundName = item.Name;
-                    if (string.Equals(foundName, name, StringComparison.Ordinal))
+                    string? foundTarget = item.ExtendedProperty("System.Link.TargetParsingPath") as string;
+                    if (string.Equals(foundName, name, StringComparison.Ordinal)
+                        && string.Equals(foundTarget, target, StringComparison.OrdinalIgnoreCase))
                         return;
                 }
                 Thread.Sleep(250);
             }
-            throw new TimeoutException($"Shell did not index fixture shortcut '{shortcut}' with id '{id}'.");
+            throw new TimeoutException($"Shell did not index fixture shortcut '{shortcut}' with id '{id}' and target '{target}'.");
         });
     }
 
@@ -140,13 +163,13 @@ internal sealed class ShellRegistration : IDisposable
         [PreserveSig] int SetDescription(IntPtr name);
         [PreserveSig] int GetWorkingDirectory(IntPtr path, int size);
         [PreserveSig] int SetWorkingDirectory(IntPtr path);
-        [PreserveSig] int GetArguments(IntPtr arguments, int size);
-        [PreserveSig] int SetArguments(IntPtr arguments);
+        [PreserveSig] int GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arguments, int size);
+        [PreserveSig] int SetArguments([MarshalAs(UnmanagedType.LPWStr)] string arguments);
         [PreserveSig] int GetHotkey(out short hotkey);
         [PreserveSig] int SetHotkey(short hotkey);
         [PreserveSig] int GetShowCmd(out int showCommand);
         [PreserveSig] int SetShowCmd(int showCommand);
-        [PreserveSig] int GetIconLocation(IntPtr path, int size, out int index);
+        [PreserveSig] int GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder path, int size, out int index);
         [PreserveSig] int SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string path, int index);
         [PreserveSig] int SetRelativePath(IntPtr path, uint reserved);
         [PreserveSig] int Resolve(IntPtr window, uint flags);

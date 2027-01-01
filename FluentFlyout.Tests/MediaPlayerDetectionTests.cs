@@ -11,6 +11,7 @@ using System.Text.Json;
 namespace FluentFlyout.Tests;
 
 [TestClass]
+[DoNotParallelize]
 public sealed class MediaPlayerDetectionTests
 {
     private const int ExtendedStyle = -20;
@@ -43,11 +44,11 @@ public sealed class MediaPlayerDetectionTests
         var assembly = JsonSerializer.Deserialize<ResolverAssembly>(identity)
             ?? throw new InvalidOperationException($"Invalid resolver assembly identity: {identity}");
         TestContext.WriteLine($"Resolver assembly: {identity}");
-        string probeDirectory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Probe");
-        string expectedHash = (await File.ReadAllTextAsync(Path.Combine(probeDirectory, "resolver-reference.sha256"))).Trim();
-        Assert.AreEqual(Path.GetFullPath(Path.Combine(probeDirectory, "FluentFlyout.dll")),
+        Assert.AreEqual(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "FluentFlyout.dll")),
             Path.GetFullPath(assembly.Path), ignoreCase: true, "The probe loaded an unexpected resolver assembly.");
-        Assert.AreEqual(expectedHash, assembly.Sha256, "The probe assembly differs from its built project reference.");
+        string projectDirectory = ResolverBuildVerification.FindProjectDirectory();
+        ResolverBuildVerification.Verify(assembly.Path, projectDirectory);
+        TestContext.WriteLine($"Verified production source: {projectDirectory}");
     }
 
     [TestCleanup]
@@ -173,6 +174,40 @@ public sealed class MediaPlayerDetectionTests
         string?[] icons = await ExpectedIcons(property, executable, radioIcon);
         AssertProperty(property, results, ["FF Music PWA " + token, "FF Radio PWA " + token],
             [browser.Id, browser.Id], icons);
+    }
+
+    [TestMethod]
+    [DataRow("Name")]
+    [DataRow("Process")]
+    [DataRow("Icon")]
+    public async Task PwaShortcutLauncherResolvesToRunningBrowser(string property)
+    {
+        var browser = await StartPlayer("Music", "FFChrome", @"FFChrome\Application", true);
+        var desktop = await StartPlayer("Decoy", "FFChromeMusic", @"FFChromeMusic\Application", false);
+        string browserPath = browser.MainModule!.FileName;
+        string desktopPath = desktop.MainModule!.FileName;
+        string launcherPath = Path.Combine(Path.GetDirectoryName(browserPath)!, "FFChromeProxy.exe");
+        File.Copy(browserPath, launcherPath);
+
+        string firstAppId = NewChromiumAppId();
+        string secondAppId = NewChromiumAppId();
+        string firstId = $"FFChrome._crx_{firstAppId}";
+        string secondId = $"FFChrome._crx_{secondAppId}";
+        string firstName = "FF PWA One " + firstAppId[..8];
+        string secondName = "FF PWA Two " + secondAppId[..8];
+        string firstIcon = CreatePwaIcon(firstAppId, browserPath);
+        string secondIcon = CreatePwaIcon(secondAppId, desktopPath);
+
+        using var registrations = new ShellRegistration();
+        await registrations.RegisterAsync(firstId, firstName, launcherPath, firstIcon,
+            $"--profile-directory=\"Default\" --app-id={firstAppId}");
+        await registrations.RegisterAsync(secondId, secondName, launcherPath, secondIcon,
+            $"--profile-directory=\"Default\" --app-id={secondAppId}");
+
+        var results = await DetectMany(firstId, secondId, secondId, firstId);
+        string?[] icons = await ExpectedIcons(property, firstIcon, secondIcon);
+        AssertProperty(property, results, [firstName, secondName, secondName, firstName],
+            [browser.Id, browser.Id, browser.Id, browser.Id], [icons[0], icons[1], icons[1], icons[0]]);
     }
 
     [TestMethod]
@@ -357,6 +392,25 @@ public sealed class MediaPlayerDetectionTests
         return icons;
     }
 
+    private static string NewChromiumAppId()
+    {
+        const string hex = "0123456789abcdef";
+        const string alphabet = "abcdefghijklmnop";
+        return string.Concat(Guid.NewGuid().ToString("N").Select(character => alphabet[hex.IndexOf(character)]));
+    }
+
+    private string CreatePwaIcon(string appId, string executable)
+    {
+        string directory = Path.Combine(root, "User Data", "Default", "Web Applications", appId);
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "app.ico");
+        using var icon = System.Drawing.Icon.ExtractAssociatedIcon(executable)
+            ?? throw new InvalidOperationException($"Could not extract the fixture icon from '{executable}'.");
+        using var output = File.Create(path);
+        icon.Save(output);
+        return path;
+    }
+
     private static void AssertProperty(string property, DetectionResult[] results, string[] names,
         int?[] pids, string?[] icons)
     {
@@ -481,7 +535,7 @@ public sealed class MediaPlayerDetectionTests
 
     private static Process StartProbe(params string[] args)
     {
-        string exe = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Probe", "Probe.exe");
+        string exe = Path.Combine(AppContext.BaseDirectory, "FluentFlyout.Tests.exe");
         var start = new ProcessStartInfo(exe)
         {
             UseShellExecute = false,

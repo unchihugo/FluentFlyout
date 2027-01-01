@@ -1,16 +1,16 @@
 // Copyright (c) 2024-2026 The FluentFlyout Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-using System.Text;
-using System.Text.Json;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FluentFlyout.Classes.Utils;
 
-internal static class Program
+internal static class DetectionProbe
 {
     [STAThread]
     private static void Main(string[] args)
@@ -43,7 +43,9 @@ internal static class Program
 
     private static string? IconFromPath(string path)
     {
-        using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+        using var icon = Path.GetExtension(path).Equals(".ico", StringComparison.OrdinalIgnoreCase)
+            ? new System.Drawing.Icon(path)
+            : System.Drawing.Icon.ExtractAssociatedIcon(path);
         if (icon == null) return null;
         var image = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(
             icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());

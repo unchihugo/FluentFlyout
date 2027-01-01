@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
+    <!-- A fresh test process isolates the application's static caches. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <UseAppHost>true</UseAppHost>
     <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
     <Platforms>AnyCPU;x64;ARM64</Platforms>
   </PropertyGroup>
@@ -16,14 +19,18 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Fixtures\**\*.cs" />
+    <ProjectReference Include="..\FluentFlyoutWPF\FluentFlyout.csproj" />
     <ProjectReference Include="Fixtures\Music\Music.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="Fixtures\Decoy\Decoy.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="Fixtures\Probe\Probe.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <Target Name="CopyMediaTestFixtures" AfterTargets="Build">
     <ItemGroup>
-      <FixtureFiles Include="$(MSBuildProjectDirectory)\bin\FixtureBuild\$(Platform)\$(Configuration)\**\*" />
+      <MusicFixtureFiles Include="$(MSBuildProjectDirectory)\bin\FixtureBuild\$(Platform)\$(Configuration)\Music\**\*" />
+      <DecoyFixtureFiles Include="$(MSBuildProjectDirectory)\bin\FixtureBuild\$(Platform)\$(Configuration)\Decoy\**\*" />
     </ItemGroup>
-    <Copy SourceFiles="@(FixtureFiles)" DestinationFiles="@(FixtureFiles->'$(OutDir)Fixtures\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Error Condition="'@(MusicFixtureFiles)' == '' or '@(DecoyFixtureFiles)' == ''"
+           Text="Media test fixtures were not built. Rebuild FluentFlyout.Tests with the fixture projects in the solution." />
+    <Copy SourceFiles="@(MusicFixtureFiles)" DestinationFiles="@(MusicFixtureFiles->'$(OutDir)Fixtures\Music\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(DecoyFixtureFiles)" DestinationFiles="@(DecoyFixtureFiles->'$(OutDir)Fixtures\Decoy\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 </Project>
