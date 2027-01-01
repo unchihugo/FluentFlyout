@@ -67,7 +67,7 @@ public partial class MainWindow : MicaWindow
     private readonly int _seekbarUpdateInterval = 300;
     private readonly Timer _positionTimer;
     private bool _isActive;
-    private bool _screenAwakeHeld;
+    private volatile bool _screenAwakeHeld;
     private bool _isDragging;
     private bool _isHiding = true;
 
@@ -187,6 +187,7 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyMediaPropertyChanged += MediaManager_OnAnyMediaPropertyChanged;
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
+        mediaManager.OnAnySessionOpened += MediaManager_OnAnySessionOpened;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
 
         UpdateScreenAwakeState();
@@ -856,8 +857,6 @@ public partial class MainWindow : MicaWindow
     private int previousMediaPropertyThumbnail = 0;
     private void MediaManager_OnAnyMediaPropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionMediaProperties mediaProperties)
     {
-        UpdateScreenAwakeState();
-
         // sometimes mediaSession.ControlSession can be null
         if (mediaSession.ControlSession == null)
             return;
@@ -954,8 +953,6 @@ public partial class MainWindow : MicaWindow
 
     private void MediaManager_OnAnyTimelinePropertyChanged(MediaSession mediaSession, GlobalSystemMediaTransportControlsSessionTimelineProperties timelineProperties)
     {
-        UpdateScreenAwakeState();
-
         if (GetActiveMediaSession() is not { } session || session.Id != mediaSession.Id) return;
 
         UpdateTaskbarPlaybackProgress(session);
@@ -971,6 +968,14 @@ public partial class MainWindow : MicaWindow
                 HandlePlayBackState(session.ControlSession.GetPlaybackInfo().PlaybackStatus);
             });
         }
+    }
+
+    private void MediaManager_OnAnySessionOpened(MediaSession mediaSession)
+    {
+#if DEBUG
+        Logger.Debug("Session opened: " + (mediaSession.Id).ToString());
+#endif
+        UpdateScreenAwakeState();
     }
 
     private void MediaManager_OnAnySessionClosed(MediaSession mediaSession)
@@ -1643,6 +1648,10 @@ public partial class MainWindow : MicaWindow
     // holds a display power request while media plays; setting: KeepScreenOnDuringPlayback
     public void UpdateScreenAwakeState()
     {
+        // setting off and nothing held -> nothing to do; skip the dispatcher hop
+        if (!SettingsManager.Current.KeepScreenOnDuringPlayback && !_screenAwakeHeld)
+            return;
+
         // the execution state is thread-affine: evaluate on the UI thread only
         Dispatcher.Invoke(() =>
         {
@@ -1713,6 +1722,7 @@ public partial class MainWindow : MicaWindow
             mediaManager.OnAnyMediaPropertyChanged -= MediaManager_OnAnyMediaPropertyChanged;
             mediaManager.OnAnyPlaybackStateChanged -= CurrentSession_OnPlaybackStateChanged;
             mediaManager.OnAnyTimelinePropertyChanged -= MediaManager_OnAnyTimelinePropertyChanged;
+            mediaManager.OnAnySessionOpened -= MediaManager_OnAnySessionOpened;
             mediaManager.OnAnySessionClosed -= MediaManager_OnAnySessionClosed;
 
             DisposeHeadsetControls();
