@@ -15,8 +15,8 @@ permissions:
 jobs:
   CLAAssistant:
     if: >
-      (github.event_name == 'pull_request_target' && github.event.pull_request.user.login != 'weblate') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null && github.event.issue.user.login != 'weblate')
+      (github.event_name == 'pull_request_target' && !contains(github.event.pull_request.user.login, 'bot')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null && !contains(github.event.issue.user.login, 'bot'))
     runs-on: ubuntu-latest
     steps:
       - name: "CLA Assistant"
@@ -32,7 +32,7 @@ jobs:
           path-to-document: 'https://gist.github.com/unchihugo/70a375f3b3a590290b7c1f7a8c342da3' # e.g. a CLA or a DCO document
           # branch should not be protected
           branch: 'docs/signatures'
-          allowlist: user1,bot*,copilot,chatgpt*,claude*
+          allowlist: user1,weblate,bot*,copilot,chatgpt*,claude*
 
          # the followings are the optional inputs - If the optional inputs are not given, then default values will be taken
           #remote-organization-name: enter the remote organization name where the signatures should be stored (Default is storing the signatures in the same repository)
