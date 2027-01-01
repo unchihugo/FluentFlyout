@@ -316,4 +316,9 @@ Anda dapat membantu berkontribusi dalam menerjemahkan di</system:String>
     <system:String x:Key="ReviewPromptRate">Tinggalkan ulasan</system:String>
     <system:String x:Key="ReviewPromptLater">Tidak sekarang</system:String>
     <system:String x:Key="LockKeysPositionTitle">Kunci Posisi Key</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeNone">Tidak ada</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeBottomLine">Garis Bawah</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeCoverProgress">Kemajuan Sampul</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">Aktifkan flyout dengan hook keyboard</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">Gunakan hook keyboard untuk membantu tombol media dan volume mendeteksi. Coba matikan jika mendapatkan masalah.</system:String>
 </ResourceDictionary>

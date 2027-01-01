@@ -24,11 +24,11 @@
 रिपीट, शफल और प्लेयर की जानकारी छुपाता है</system:String>
     <system:String x:Key="SelectedMonitorTitle">फ़्लाईआउट लक्ष्य मॉनिटर</system:String>
     <system:String x:Key="FlyoutPositionTitle">फ्लाईआउट स्थिति</system:String>
-    <system:String x:Key="PositionBottomCenter" xml:space="preserve"> निचला मध्य</system:String>
-    <system:String x:Key="PositionBottomRight" xml:space="preserve"> नीचे दाईं ओर</system:String>
-    <system:String x:Key="PositionTopLeft" xml:space="preserve"> ऊपरी बायाँ ओर</system:String>
-    <system:String x:Key="PositionTopCenter" xml:space="preserve"> ऊपरी केंद्र</system:String>
-    <system:String x:Key="PositionTopRight" xml:space="preserve"> ऊपर दाईं ओर</system:String>
+    <system:String x:Key="PositionBottomCenter" xml:space="preserve">नीचे बीच में</system:String>
+    <system:String x:Key="PositionBottomRight" xml:space="preserve">नीचे दाईं ओर</system:String>
+    <system:String x:Key="PositionTopLeft" xml:space="preserve">ऊपर बाईं ओर</system:String>
+    <system:String x:Key="PositionTopCenter" xml:space="preserve">ऊपर बीच में</system:String>
+    <system:String x:Key="PositionTopRight" xml:space="preserve">ऊपर दाईं ओर</system:String>
     <system:String x:Key="FlyoutStayDurationTitle">फ्लायआउट रहने की अवधि</system:String>
     <system:String x:Key="FlyoutStayDurationDescription">(डिफ़ॉल्ट: 3000 मिलीसेकंड)</system:String>
     <system:String x:Key="MillisecondsUnit">मिलीसेकंड</system:String>
@@ -36,7 +36,7 @@
     <system:String x:Key="MediaFlyoutAlwaysDisplayDescription">फ़्लायआउट तब तक खुला रहता है जब तक आप क्लोज़ बटन पर क्लिक नहीं करते</system:String>
     <system:String x:Key="CenterTitleArtistTitle">केंद्र शीर्षक और कलाकार</system:String>
     <system:String x:Key="CenterTitleArtistDescription">टेक्स्ट को बाईं ओर की बजाय बीच में संरेखित करें</system:String>
-    <system:String x:Key="PositionBottomLeft" xml:space="preserve"> निचला बायाँ ओर</system:String>
+    <system:String x:Key="PositionBottomLeft" xml:space="preserve">निचला बायाँ ओर</system:String>
     <system:String x:Key="ShowMediaPlayerNameTitle">मीडिया प्लेयर का नाम दिखाएँ</system:String>
     <system:String x:Key="RepeatButtonTitle">रीपीट(दोहराएँ) बटन*</system:String>
     <system:String x:Key="RepeatButtonDescription">सभी को दोहराने या केवल एक को दोहराने का विकल्प चुनें, इससे फ्लाईआउट की चौड़ाई बढ़ जाती है</system:String>
@@ -284,6 +284,39 @@
     <system:String x:Key="TaskbarWidgetScrollingTextLoopForeverDescription">आगे-पीछे करने के बजाय, लिखने की प्रक्रिया को एक ही दिशा में लगातार दोहराएं।</system:String>
     <system:String x:Key="TaskbarWidgetScrollingTextSpeedTitle">ऊपर-नीचे करने की गति</system:String>
     <system:String x:Key="TaskbarWidgetScrollingTextSpeedDescription">लेख ऊपर-नीचे करनो की गति (पिक्सेल/सेकंड)। प्रीसेट 20 है।</system:String>
-    <system:String x:Key="OnboardingStepsCounter">{1} में से {0} चरण</system:String>
+    <system:String x:Key="OnboardingStepsCounter">चरण {0} / {1}</system:String>
     <system:String x:Key="TaskbarVisualizerBaselineAutoHideDescription">जब कोई ऑडियो नहीं चल रहा हो, तो बेसलाइन को अपने-आप छिपा दो</system:String>
+    <system:String x:Key="OnboardingTitle">शुरू करें</system:String>
+    <system:String x:Key="PositionDefault">डिफ़ॉल्ट</system:String>
+    <system:String x:Key="ContextMenuSessionSwitcher">सेशन बदलें</system:String>
+    <system:String x:Key="SessionSwitcherAuto">स्वचालित</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconTitle">मीडिया प्लेयर का आइकन दिखाएँ</system:String>
+    <system:String x:Key="TaskbarWidgetShowMediaPlayerIconDescription">एल्बम आर्ट के निचले-दाएँ कोने में मीडिया प्लेयर का आइकन दिखाएँ</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeTitle">प्रगति बार दिखाएँ</system:String>
+    <system:String x:Key="TaskbarWidgetScrollVolumeMaster">चालू (संपूर्ण वॉल्यूम)</system:String>
+    <system:String x:Key="ChangelogOpenOnlineButton">ऑनलाइन बदलावों की सूची खोलें</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationTitle">कीबोर्ड हुक का उपयोग करके फ्लाईआउट सक्रिय करें</system:String>
+    <system:String x:Key="TaskbarWidgetScrollVolumePlayer">चालू (मीडिया प्लेयर का वॉल्यूम)</system:String>
+    <system:String x:Key="ChangelogWindowTitle">नया क्या है</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeDescription">चुनें कि टास्कबार विजेट पर प्लेबैक की प्रगति कहाँ दिखाई दे</system:String>
+    <system:String x:Key="VolumeFlyoutShortcutDescription">वॉल्यूम फ्लाईआउट दिखाने के लिए कीबोर्ड शॉर्टकट कुंजियाँ दबाएँ।</system:String>
+    <system:String x:Key="TaskbarWidgetScrollVolumeTitle">स्क्रॉल करके वॉल्यूम समायोजित करें</system:String>
+    <system:String x:Key="RelatedSettingsTitle">संबंधित सेटिंग्स</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeNone">कोई नहीं</system:String>
+    <system:String x:Key="ChangelogAllUpdatesTitle">सभी अपडेट</system:String>
+    <system:String x:Key="ChangelogLoadFailedText">चेंजलॉग लोड नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें और फिर से प्रयास करें।</system:String>
+    <system:String x:Key="TaskbarWidgetScrollVolumeDescription">माउस व्हील को टास्कबार विजेट पर घुमाकर वॉल्यूम समायोजित करें</system:String>
+    <system:String x:Key="VolumeFlyoutShortcutTitle">कीबोर्ड शॉर्टकट</system:String>
+    <system:String x:Key="OpenMediaPlayerText">मीडिया प्लेयर खोलें</system:String>
+    <system:String x:Key="SupporterDescription">धन्यवाद!</system:String>
+    <system:String x:Key="SupporterTitle">समर्थक</system:String>
+    <system:String x:Key="ReviewPromptMessage">FluentFlyout का समर्थन करने के लिए धन्यवाद! यदि आपको यह पसंद आ रहा है, तो Microsoft Store पर एक छोटी-सी समीक्षा देना बहुत मददगार होगा।</system:String>
+    <system:String x:Key="LockKeysPositionTitle">लॉक कीज़ की स्थिति</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeBottomLine">नीचे की रेखा</system:String>
+    <system:String x:Key="KeyboardHookFlyoutActivationDescription">मीडिया और वॉल्यूम कुंजियों का पता लगाने में मदद के लिए कीबोर्ड हुक का उपयोग किया जाता है। यदि इससे कोई समस्या होती है, तो इसे बंद करके देखें।</system:String>
+    <system:String x:Key="ReviewPromptLater">अभी नहीं</system:String>
+    <system:String x:Key="ChangelogViewAllUpdatesButton">सभी अपडेट देखें</system:String>
+    <system:String x:Key="ReviewPromptRate">समीक्षा दें</system:String>
+    <system:String x:Key="TaskbarWidgetSeekbarModeCoverProgress">कवर पर प्रगति</system:String>
+    <system:String x:Key="ReviewPromptTitle">क्या आपको FluentFlyout पसंद आ रहा है?</system:String>
 </ResourceDictionary>
