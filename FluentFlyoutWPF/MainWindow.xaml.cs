@@ -187,6 +187,7 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
+        _ = Task.Run(KeepMediaSessionsCurrentAsync);
 
         InitializeHeadsetControls();
 
@@ -392,7 +393,7 @@ public partial class MainWindow : MicaWindow
             var activeSession = GetActiveMediaSession();
 
             // UpdateUI handles a null value internally so we haven't checked for null here.
-            UpdateUI(activeSession!);
+            UpdateUI(activeSession);
 
             if (activeSession != null)
             {
@@ -975,7 +976,41 @@ public partial class MainWindow : MicaWindow
         {
             SettingsManager.Current.PinnedSessionId = string.Empty;
         }
-        UpdateTaskbar();
+        RefreshFilteredMedia();
+    }
+
+    /// <summary>
+    /// Windows can stop sending SessionsChanged, see https://github.com/DubyaDude/WindowsMediaController/issues/6.
+    /// The known sessions are then out of date, so they are compared with Windows' own list once a second.
+    /// </summary>
+    private async Task KeepMediaSessionsCurrentAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        bool wasOutOfDate = false;
+
+        while (await timer.WaitForNextTickAsync() && !_isCleaningUp)
+        {
+            try
+            {
+                var windowsIds = mediaManager.WindowsSessionManager.GetSessions().Select(s => s.SourceAppUserModelId).ToHashSet();
+                bool isOutOfDate = !windowsIds.SetEquals(mediaManager.CurrentMediaSessions.Keys);
+
+                // the lists also differ for a moment while a player opens or closes, so only update on the second time
+                if (isOutOfDate && wasOutOfDate)
+                {
+                    Logger.Info("Media sessions are out of date, updating them");
+                    mediaManager.ForceUpdate();
+                    RefreshFilteredMedia();
+                    isOutOfDate = false;
+                }
+
+                wasOutOfDate = isOutOfDate;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Failed to check the media sessions");
+            }
+        }
     }
 
     private static IntPtr SetHook(LowLevelKeyboardProc proc) // set the keyboard hook
@@ -1112,15 +1147,9 @@ public partial class MainWindow : MicaWindow
     /// </param>
     public async void ShowMediaFlyout(bool toggleMode = false, bool forceShow = false, bool withVolume = false)
     {
-        var activeSession = GetActiveMediaSession();
-        if (activeSession == null ||
-            (!forceShow && !SettingsManager.Current.MediaFlyoutEnabled) ||
-            FullscreenDetector.IsFullscreenApplicationRunning())
-            return;
-
         bool showVolumeTogether = withVolume && SettingsManager.Current.VolumeControlEnabled;
 
-        // If in toggle mode and flyout is visible, close it
+        // If in toggle mode and flyout is visible, close it, even if there's no session left
         if (toggleMode && Visibility == Visibility.Visible && !_isHiding)
         {
             if (showVolumeTogether)
@@ -1138,6 +1167,12 @@ public partial class MainWindow : MicaWindow
             }
             return;
         }
+
+        var activeSession = GetActiveMediaSession();
+        if (activeSession == null ||
+            (!forceShow && !SettingsManager.Current.MediaFlyoutEnabled) ||
+            FullscreenDetector.IsFullscreenApplicationRunning())
+            return;
 
         UpdateUI(activeSession);
         if (_seekBarEnabled)
@@ -1213,7 +1248,7 @@ public partial class MainWindow : MicaWindow
         ControlClose.Visibility = SettingsManager.Current.MediaFlyoutAlwaysDisplay && SettingsManager.Current.CompactLayout ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void UpdateUI(MediaSession mediaSession)
+    private void UpdateUI(MediaSession? mediaSession)
     {
         if (_layout != SettingsManager.Current.CompactLayout ||
             _shuffleEnabled != SettingsManager.Current.ShuffleEnabled ||
@@ -1225,21 +1260,23 @@ public partial class MainWindow : MicaWindow
             UpdateUILayout();
 
         // sometimes mediaSession.ControlSession can be null
-        if (mediaSession.ControlSession == null)
+        if (mediaSession is { ControlSession: null })
             return;
 
-        var controlSession = mediaSession.ControlSession;
+        var controlSession = mediaSession?.ControlSession;
 
         Dispatcher.Invoke(() =>
         {
             UpdateMediaFlyoutCloseButtonVisibility();
             this.EnableBackdrop(); // ensures the backdrop is enabled as sometimes it gets disabled
 
-            if (mediaSession == null)
+            if (mediaSession == null || controlSession == null)
             {
                 SongTitle.Text = "No media playing";
                 SongArtist.Text = string.Empty;
                 _songCover.Source = null;
+                SongImagePlaceholder.Visibility = Visibility.Visible;
+                BackgroundImageStyle1.Source = BackgroundImageStyle2.Source = BackgroundImageStyle3.Source = null;
                 SymbolPlayPause.Symbol = Wpf.Ui.Controls.SymbolRegular.Stop16;
                 ControlPlayPause.IsEnabled = false;
                 ControlPlayPause.Opacity = 0.35;
