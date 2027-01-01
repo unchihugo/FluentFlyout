@@ -187,7 +187,6 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
-        _ = Task.Run(KeepMediaSessionsCurrentAsync);
 
         InitializeHeadsetControls();
 
@@ -977,40 +976,6 @@ public partial class MainWindow : MicaWindow
             SettingsManager.Current.PinnedSessionId = string.Empty;
         }
         RefreshFilteredMedia();
-    }
-
-    /// <summary>
-    /// Windows can stop sending SessionsChanged, see https://github.com/DubyaDude/WindowsMediaController/issues/6.
-    /// The known sessions are then out of date, so they are compared with Windows' own list once a second.
-    /// </summary>
-    private async Task KeepMediaSessionsCurrentAsync()
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        bool wasOutOfDate = false;
-
-        while (await timer.WaitForNextTickAsync() && !_isCleaningUp)
-        {
-            try
-            {
-                var windowsIds = mediaManager.WindowsSessionManager.GetSessions().Select(s => s.SourceAppUserModelId).ToHashSet();
-                bool isOutOfDate = !windowsIds.SetEquals(mediaManager.CurrentMediaSessions.Keys);
-
-                // the lists also differ for a moment while a player opens or closes, so only update on the second time
-                if (isOutOfDate && wasOutOfDate)
-                {
-                    Logger.Info("Media sessions are out of date, updating them");
-                    mediaManager.ForceUpdate();
-                    RefreshFilteredMedia();
-                    isOutOfDate = false;
-                }
-
-                wasOutOfDate = isOutOfDate;
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn(ex, "Failed to check the media sessions");
-            }
-        }
     }
 
     private static IntPtr SetHook(LowLevelKeyboardProc proc) // set the keyboard hook
