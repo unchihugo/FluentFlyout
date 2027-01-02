@@ -1247,9 +1247,21 @@ public partial class MainWindow : MicaWindow
                 ControlPlayPause.Opacity = 0.35;
                 ControlBack.IsEnabled = ControlForward.IsEnabled = false;
                 ControlBack.Opacity = ControlForward.Opacity = 0.35;
-                SongInfoStackPanel.ToolTip = string.Empty;
+                ControlPlayPause.ClearValue(BackgroundProperty);
+                ControlRepeat.IsEnabled = ControlShuffle.IsEnabled = false;
+                ControlRepeat.Opacity = ControlShuffle.Opacity = 0.35;
+                SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
+                SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
+                SymbolRepeat.Opacity = SymbolShuffle.Opacity = 0.5;
+                MediaIdButton.Visibility = Visibility.Collapsed;
+                Seekbar.Value = 0;
+                Seekbar.IsEnabled = false;
+                SeekbarCurrentDuration.Text = SeekbarMaxDuration.Text = "-:--";
+                SongInfoStackPanel.ToolTip = null;
                 return;
             }
+
+            Seekbar.IsEnabled = true;
 
             var mediaProperties = controlSession.GetPlaybackInfo();
             if (mediaProperties != null)
@@ -1611,6 +1623,7 @@ public partial class MainWindow : MicaWindow
     {
         Dispatcher.Invoke(() =>
         {
+            if (GetActiveMediaSession() == null) return; // the player closed in the meantime
             Seekbar.Value = pos.TotalSeconds;
             SeekbarCurrentDuration.Text = pos.ToString(pos.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
         });
