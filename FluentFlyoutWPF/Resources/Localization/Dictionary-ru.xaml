@@ -142,6 +142,8 @@
     <system:String x:Key="Disabled">Отключено</system:String>
     <system:String x:Key="SelectedMonitorTitle">Основной экран</system:String>
     <system:String x:Key="MediaFlyoutAlwaysDisplayDescription">Всплывающее меню остается открытым, пока вы не закроете его</system:String>
+    <system:String x:Key="KeepScreenOnDuringPlayback">Не выключать экран во время воспроизведения</system:String>
+    <system:String x:Key="KeepScreenOnDuringPlaybackDescription">Экран не будет гаснуть, пока играет музыка</system:String>
     <system:String x:Key="TaskbarWidgetSelectedMonitorTitle">Виджет основного экрана</system:String>
     <system:String x:Key="TaskbarWidgetPaddingSettingsTitle">Настройка отступа виджета</system:String>
     <system:String x:Key="TaskbarWidgetPaddingSettingsDescription">Настройте отступы вокруг виджета в соответствии со стилем вашей панели задач</system:String>

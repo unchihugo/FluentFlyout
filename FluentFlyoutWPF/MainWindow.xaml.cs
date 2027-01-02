@@ -67,6 +67,7 @@ public partial class MainWindow : MicaWindow
     private readonly int _seekbarUpdateInterval = 300;
     private readonly Timer _positionTimer;
     private bool _isActive;
+    private volatile bool _screenAwakeHeld;
     private bool _isDragging;
     private bool _isHiding = true;
 
@@ -186,7 +187,10 @@ public partial class MainWindow : MicaWindow
         mediaManager.OnAnyMediaPropertyChanged += MediaManager_OnAnyMediaPropertyChanged;
         mediaManager.OnAnyPlaybackStateChanged += CurrentSession_OnPlaybackStateChanged;
         mediaManager.OnAnyTimelinePropertyChanged += MediaManager_OnAnyTimelinePropertyChanged;
+        mediaManager.OnAnySessionOpened += MediaManager_OnAnySessionOpened;
         mediaManager.OnAnySessionClosed += MediaManager_OnAnySessionClosed;
+
+        UpdateScreenAwakeState();
 
         InitializeHeadsetControls();
 
@@ -818,6 +822,7 @@ public partial class MainWindow : MicaWindow
         Logger.Debug("Playback state changed: " + mediaSession.Id + " " + mediaSession.ControlSession.GetPlaybackInfo().PlaybackStatus);
 #endif     
         pauseOtherMediaSessionsIfNeeded(mediaSession);
+        UpdateScreenAwakeState();
 
         var focusedSession = GetActiveMediaSession();
         if (focusedSession == null)
@@ -965,6 +970,14 @@ public partial class MainWindow : MicaWindow
         }
     }
 
+    private void MediaManager_OnAnySessionOpened(MediaSession mediaSession)
+    {
+#if DEBUG
+        Logger.Debug("Session opened: " + (mediaSession.Id).ToString());
+#endif
+        UpdateScreenAwakeState();
+    }
+
     private void MediaManager_OnAnySessionClosed(MediaSession mediaSession)
     {
 #if DEBUG
@@ -975,6 +988,7 @@ public partial class MainWindow : MicaWindow
         {
             SettingsManager.Current.PinnedSessionId = string.Empty;
         }
+        UpdateScreenAwakeState();
         UpdateTaskbar();
     }
 
@@ -1631,6 +1645,56 @@ public partial class MainWindow : MicaWindow
         }
     }
 
+    // holds a display power request while media plays; setting: KeepScreenOnDuringPlayback
+    public void UpdateScreenAwakeState()
+    {
+        // setting off and nothing held -> nothing to do; skip the dispatcher hop
+        if (!SettingsManager.Current.KeepScreenOnDuringPlayback && !_screenAwakeHeld)
+            return;
+
+        // the execution state is thread-affine: evaluate on the UI thread only
+        Dispatcher.Invoke(() =>
+        {
+            if (!SettingsManager.Current.KeepScreenOnDuringPlayback)
+            {
+                SetScreenAwake(false);
+                return;
+            }
+
+            SetScreenAwake(IsAnySessionPlaying());
+        });
+    }
+
+    private bool IsAnySessionPlaying()
+    {
+        // any playing session keeps the request
+        foreach (var session in mediaManager.CurrentMediaSessions.Values)
+        {
+            if (!IsSessionAllowed(session)) continue;
+            try
+            {
+                if (session.ControlSession.GetPlaybackInfo()?.PlaybackStatus
+                    == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) return true;
+            }
+            catch
+            {
+            }
+        }
+
+        return false;
+    }
+
+    private void SetScreenAwake(bool on)
+    {
+        if (on == _screenAwakeHeld) return;
+
+        _screenAwakeHeld = on;
+        SetThreadExecutionState(on ? ES_CONTINUOUS | ES_DISPLAY_REQUIRED : ES_CONTINUOUS);
+#if DEBUG
+        Logger.Debug($"Screen awake request {(on ? "held" : "released")}");
+#endif
+    }
+
     private void CleanupResources()
     {
         // try saving settings before exiting if window is still open
@@ -1652,10 +1716,13 @@ public partial class MainWindow : MicaWindow
             _displayRefreshTimer.Stop();
             _displayRefreshTimer.Tick -= DisplayRefreshTimer_Tick;
 
+            SetScreenAwake(false);
+
             // unsubscribe from events
             mediaManager.OnAnyMediaPropertyChanged -= MediaManager_OnAnyMediaPropertyChanged;
             mediaManager.OnAnyPlaybackStateChanged -= CurrentSession_OnPlaybackStateChanged;
             mediaManager.OnAnyTimelinePropertyChanged -= MediaManager_OnAnyTimelinePropertyChanged;
+            mediaManager.OnAnySessionOpened -= MediaManager_OnAnySessionOpened;
             mediaManager.OnAnySessionClosed -= MediaManager_OnAnySessionClosed;
 
             DisposeHeadsetControls();

@@ -120,6 +120,12 @@ public partial class UserSettings : ObservableObject
     [XmlIgnore] public bool IsDurationEditable => !MediaFlyoutAlwaysDisplay;
 
     /// <summary>
+    /// Keep the display on while media is playing
+    /// </summary>
+    [ObservableProperty]
+    public partial bool KeepScreenOnDuringPlayback { get; set; }
+
+    /// <summary>
     /// Flyout display duration (milliseconds)
     /// </summary>
     [ObservableProperty]
@@ -830,6 +836,7 @@ public partial class UserSettings : ObservableObject
         AppTheme = 0;
         MediaFlyoutEnabled = true;
         MediaFlyoutAlwaysDisplay = false;
+        KeepScreenOnDuringPlayback = false;
         MediaFlyoutVolumeKeysExcluded = false;
         MediaVolumeFlyoutKeyboardHookEnabled = true;
         NIconSymbol = false;
@@ -989,6 +996,14 @@ public partial class UserSettings : ObservableObject
     {
         if (oldValue == newValue || _initializing) return;
         WindowBlurHelper.AdjustBlurOpacityForAllWindows(newValue);
+    }
+
+    partial void OnKeepScreenOnDuringPlaybackChanged(bool oldValue, bool newValue)
+    {
+        if (oldValue == newValue || _initializing) return;
+
+        MainWindow mainWindow = (MainWindow)Application.Current.MainWindow;
+        mainWindow.UpdateScreenAwakeState();
     }
 
     partial void OnTaskbarWidgetEnabledChanged(bool oldValue, bool newValue)
