@@ -392,7 +392,7 @@ public partial class MainWindow : MicaWindow
             var activeSession = GetActiveMediaSession();
 
             // UpdateUI handles a null value internally so we haven't checked for null here.
-            UpdateUI(activeSession!);
+            UpdateUI(activeSession);
 
             if (activeSession != null)
             {
@@ -975,7 +975,7 @@ public partial class MainWindow : MicaWindow
         {
             SettingsManager.Current.PinnedSessionId = string.Empty;
         }
-        UpdateTaskbar();
+        RefreshFilteredMedia();
     }
 
     private static IntPtr SetHook(LowLevelKeyboardProc proc) // set the keyboard hook
@@ -1112,15 +1112,9 @@ public partial class MainWindow : MicaWindow
     /// </param>
     public async void ShowMediaFlyout(bool toggleMode = false, bool forceShow = false, bool withVolume = false)
     {
-        var activeSession = GetActiveMediaSession();
-        if (activeSession == null ||
-            (!forceShow && !SettingsManager.Current.MediaFlyoutEnabled) ||
-            FullscreenDetector.IsFullscreenApplicationRunning())
-            return;
-
         bool showVolumeTogether = withVolume && SettingsManager.Current.VolumeControlEnabled;
 
-        // If in toggle mode and flyout is visible, close it
+        // If in toggle mode and flyout is visible, close it, even if there's no session left
         if (toggleMode && Visibility == Visibility.Visible && !_isHiding)
         {
             if (showVolumeTogether)
@@ -1138,6 +1132,12 @@ public partial class MainWindow : MicaWindow
             }
             return;
         }
+
+        var activeSession = GetActiveMediaSession();
+        if (activeSession == null ||
+            (!forceShow && !SettingsManager.Current.MediaFlyoutEnabled) ||
+            FullscreenDetector.IsFullscreenApplicationRunning())
+            return;
 
         UpdateUI(activeSession);
         if (_seekBarEnabled)
@@ -1213,7 +1213,7 @@ public partial class MainWindow : MicaWindow
         ControlClose.Visibility = SettingsManager.Current.MediaFlyoutAlwaysDisplay && SettingsManager.Current.CompactLayout ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void UpdateUI(MediaSession mediaSession)
+    private void UpdateUI(MediaSession? mediaSession)
     {
         if (_layout != SettingsManager.Current.CompactLayout ||
             _shuffleEnabled != SettingsManager.Current.ShuffleEnabled ||
@@ -1225,29 +1225,43 @@ public partial class MainWindow : MicaWindow
             UpdateUILayout();
 
         // sometimes mediaSession.ControlSession can be null
-        if (mediaSession.ControlSession == null)
+        if (mediaSession is { ControlSession: null })
             return;
 
-        var controlSession = mediaSession.ControlSession;
+        var controlSession = mediaSession?.ControlSession;
 
         Dispatcher.Invoke(() =>
         {
             UpdateMediaFlyoutCloseButtonVisibility();
             this.EnableBackdrop(); // ensures the backdrop is enabled as sometimes it gets disabled
 
-            if (mediaSession == null)
+            if (mediaSession == null || controlSession == null)
             {
                 SongTitle.Text = "No media playing";
                 SongArtist.Text = string.Empty;
                 _songCover.Source = null;
+                SongImagePlaceholder.Visibility = Visibility.Visible;
+                BackgroundImageStyle1.Source = BackgroundImageStyle2.Source = BackgroundImageStyle3.Source = null;
                 SymbolPlayPause.Symbol = Wpf.Ui.Controls.SymbolRegular.Stop16;
                 ControlPlayPause.IsEnabled = false;
                 ControlPlayPause.Opacity = 0.35;
                 ControlBack.IsEnabled = ControlForward.IsEnabled = false;
                 ControlBack.Opacity = ControlForward.Opacity = 0.35;
-                SongInfoStackPanel.ToolTip = string.Empty;
+                ControlPlayPause.ClearValue(BackgroundProperty);
+                ControlRepeat.IsEnabled = ControlShuffle.IsEnabled = false;
+                ControlRepeat.Opacity = ControlShuffle.Opacity = 0.35;
+                SymbolRepeat.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowRepeatAllOff24;
+                SymbolShuffle.Symbol = Wpf.Ui.Controls.SymbolRegular.ArrowShuffleOff24;
+                SymbolRepeat.Opacity = SymbolShuffle.Opacity = 0.5;
+                MediaIdButton.Visibility = Visibility.Collapsed;
+                Seekbar.Value = 0;
+                Seekbar.IsEnabled = false;
+                SeekbarCurrentDuration.Text = SeekbarMaxDuration.Text = "-:--";
+                SongInfoStackPanel.ToolTip = null;
                 return;
             }
+
+            Seekbar.IsEnabled = true;
 
             var mediaProperties = controlSession.GetPlaybackInfo();
             if (mediaProperties != null)
@@ -1609,6 +1623,7 @@ public partial class MainWindow : MicaWindow
     {
         Dispatcher.Invoke(() =>
         {
+            if (GetActiveMediaSession() == null) return; // the player closed in the meantime
             Seekbar.Value = pos.TotalSeconds;
             SeekbarCurrentDuration.Text = pos.ToString(pos.Hours > 0 ? @"hh\:mm\:ss" : @"mm\:ss");
         });
